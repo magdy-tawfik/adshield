@@ -3,14 +3,10 @@ package com.magdytawfik.adshield
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.magdytawfik.adshield.filter.FilterEngine
-import com.magdytawfik.adshield.lists.ListRepository
+import com.magdytawfik.adshield.di.AppEntryPoint
 import com.magdytawfik.adshield.vpn.AdShieldVpnService
 import com.magdytawfik.adshield.vpn.VpnStatus
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,20 +21,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class VpnRuntimeTest {
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface TestEntryPoint {
-        fun listRepository(): ListRepository
-        fun filterEngine(): FilterEngine
-    }
-
     @Test
     fun tunnelStartsAndBlocksKnownAdHosts() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
-            TestEntryPoint::class.java
+            AppEntryPoint::class.java
         )
 
         runBlocking { entryPoint.listRepository().initialize() }

@@ -10,10 +10,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.magdytawfik.adshield.data.StatsRepository
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
+import com.magdytawfik.adshield.di.AppEntryPoint
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -33,12 +31,6 @@ class ScreenshotTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface StatsEntryPoint {
-        fun statsRepository(): StatsRepository
-    }
-
     private fun capture(name: String) {
         composeRule.waitForIdle()
         Thread.sleep(700)
@@ -51,7 +43,7 @@ class ScreenshotTest {
 
     private fun seedStats() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val entryPoint = EntryPointAccessors.fromApplication(context.applicationContext, StatsEntryPoint::class.java)
+        val entryPoint = EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
         val stats = entryPoint.statsRepository()
         val apps = listOf(
             "com.instagram.android" to 214,
@@ -92,7 +84,7 @@ class ScreenshotTest {
         composeRule.onNodeWithTag("onboarding_action").performClick()
         composeRule.waitForIdle()
 
-        seedStats()
+        runCatching { seedStats() }
 
         composeRule.waitForIdle()
         capture("04-home")

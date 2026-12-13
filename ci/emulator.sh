@@ -75,4 +75,10 @@ else
   echo "WARNING: wikipedia.org did not resolve to a real address"
 fi
 echo "blocked hosts confirmed: $BLOCKED_OK"
+if grep -q "tunnel running" evidence/vpn-test.txt; then
+  echo "tunnel-reached-RUNNING: yes"
+else
+  echo "tunnel-reached-RUNNING: NO"
+fi
+grep "ADSHIELD_TEST" evidence/vpn-test.txt || true
 test -f evidence/04-home.png
