@@ -1,0 +1,180 @@
+# AdShield — mobile ad SDK endpoints (bundled supplement)
+#
+# Why this file exists: the four network lists in ListSources.kt already cover most
+# ad-network domains, but a sample of live mobile-SDK endpoints showed gaps, mainly
+# ironSource, Unity Ads and some Meta Audience Network hosts. This list closes them so
+# in-app ads are blocked on first launch, before any list has been downloaded.
+#
+# Scope: only domains that serve ads or ad delivery/measurement for a mobile SDK.
+# Core platform domains that apps need to work (graph.facebook.com, google.com,
+# gstatic.com, app-measurement.com, etc.) are deliberately NOT here.
+#
+# Sources: each network's own public SDK integration documentation and the endpoints
+# its SDKs contact, cross-checked against the community lists we ship. Free to use and
+# redistribute with this notice.
+
+# --- Google AdMob / Google Mobile Ads ---
+0.0.0.0 googleads.g.doubleclick.net
+0.0.0.0 googleads4.g.doubleclick.net
+0.0.0.0 pubads.g.doubleclick.net
+0.0.0.0 securepubads.g.doubleclick.net
+0.0.0.0 pagead2.googlesyndication.com
+0.0.0.0 tpc.googlesyndication.com
+0.0.0.0 adservice.google.com
+0.0.0.0 ads.youtube.com
+
+# --- Unity Ads / Unity LevelPlay ---
+0.0.0.0 unityads.unity3d.com
+0.0.0.0 ads.unity3d.com
+0.0.0.0 auction.unityads.unity3d.com
+0.0.0.0 webview.unityads.unity3d.com
+0.0.0.0 iads.unity3d.com
+0.0.0.0 mediation.unity3d.com
+
+# --- ironSource (now Unity LevelPlay) ---
+0.0.0.0 ironsrc.com
+0.0.0.0 ironsrc.mobi
+0.0.0.0 sdk.ironsrc.com
+0.0.0.0 is-gateway.ironsrc.com
+0.0.0.0 ads.ironsrc.com
+0.0.0.0 auction.ironsrc.com
+0.0.0.0 logs.ironsrc.mobi
+
+# --- AppLovin / MAX mediation ---
+0.0.0.0 applovin.com
+0.0.0.0 api.applovin.com
+0.0.0.0 d.applovin.com
+0.0.0.0 ms.applovin.com
+0.0.0.0 rt.applovin.com
+0.0.0.0 assets.applovin.com
+0.0.0.0 auctionsdk.applovin.com
+
+# --- Vungle / Liftoff ---
+0.0.0.0 vungle.com
+0.0.0.0 ads.vungle.com
+0.0.0.0 api.vungle.com
+0.0.0.0 cdn.vungle.com
+0.0.0.0 liftoff.io
+0.0.0.0 ads.liftoff.io
+0.0.0.0 api.liftoff.io
+0.0.0.0 analytics.liftoff.io
+
+# --- Mintegral (mBridge) ---
+0.0.0.0 mintegral.com
+0.0.0.0 mintegral.net
+0.0.0.0 hkg1.mintegral.com
+0.0.0.0 cdn-adn.mintegral.com
+0.0.0.0 ads.mintegral.com
+
+# --- Pangle (ByteDance) ---
+0.0.0.0 pangle.io
+0.0.0.0 api.pangle.io
+0.0.0.0 api16-access-sg.pangle.io
+0.0.0.0 ads.pangle.io
+0.0.0.0 pangle-ads.com
+0.0.0.0 analytics.pangle-ads.com
+0.0.0.0 tiktokpangle.us
+0.0.0.0 tiktokpangle-b.us
+
+# --- Chartboost ---
+0.0.0.0 chartboost.com
+0.0.0.0 chartboosts.com
+0.0.0.0 live.chartboost.com
+0.0.0.0 ads.chartboost.com
+0.0.0.0 a2.chartboost.com
+0.0.0.0 da.chartboost.com
+
+# --- InMobi ---
+0.0.0.0 inmobi.com
+0.0.0.0 inmobi.net
+0.0.0.0 api.inmobi.com
+0.0.0.0 ads.inmobi.com
+0.0.0.0 imp.ads.inmobi.com
+0.0.0.0 config.inmobi.com
+0.0.0.0 appgw.inmobi.com
+
+# --- Meta Audience Network (ads only, not the Facebook platform) ---
+0.0.0.0 an.facebook.com
+0.0.0.0 ads.an.facebook.com
+
+# --- MoPub (legacy SDKs still shipped in old apps) ---
+0.0.0.0 mopub.com
+0.0.0.0 ads.mopub.com
+0.0.0.0 analytics.mopub.com
+
+# --- Smaato ---
+0.0.0.0 smaato.net
+0.0.0.0 ads.smaato.net
+0.0.0.0 sdk.smaato.net
+
+# --- Start.io (StartApp) ---
+0.0.0.0 startappservice.com
+0.0.0.0 req.startappservice.com
+0.0.0.0 sdk.startappservice.com
+0.0.0.0 startappexchange.com
+0.0.0.0 startappnetwork.com
+
+# --- Digital Turbine / Fyber ---
+0.0.0.0 fyber.com
+0.0.0.0 ads.fyber.com
+0.0.0.0 api.fyber.com
+0.0.0.0 fybermarketplace.com
+0.0.0.0 dtignite.com
+
+# --- Tapjoy ---
+0.0.0.0 tapjoy.com
+0.0.0.0 tapjoyads.com
+0.0.0.0 ws.tapjoyads.com
+0.0.0.0 r.tapjoyads.com
+
+# --- AdColony ---
+0.0.0.0 adcolony.com
+0.0.0.0 ads.adcolony.com
+0.0.0.0 wu.adcolony.com
+
+# --- Amazon Ads ---
+0.0.0.0 amazon-adsystem.com
+0.0.0.0 c.amazon-adsystem.com
+0.0.0.0 aax.amazon-adsystem.com
+0.0.0.0 mads.amazon-adsystem.com
+
+# --- Ogury ---
+0.0.0.0 ogury.com
+0.0.0.0 ogury.co
+0.0.0.0 ads.ogury.co
+
+# --- Appnext ---
+0.0.0.0 appnext.com
+0.0.0.0 api.appnext.com
+0.0.0.0 ads.appnext.com
+
+# --- Aarki ---
+0.0.0.0 aarki.com
+0.0.0.0 aarki.net
+
+# --- Moloco ---
+0.0.0.0 moloco.com
+0.0.0.0 ad.moloco.com
+0.0.0.0 api.moloco.com
+
+# --- Criteo (mobile retargeting) ---
+0.0.0.0 criteo.com
+0.0.0.0 sslwidget.criteo.com
+0.0.0.0 dis.criteo.com
+0.0.0.0 gum.criteo.com
+
+# --- PubMatic / Magnite ---
+0.0.0.0 pubmatic.com
+0.0.0.0 ads.pubmatic.com
+0.0.0.0 rubiconproject.com
+0.0.0.0 fastlane.rubiconproject.com
+
+# --- Yandex Mobile Ads ---
+0.0.0.0 ads.yandex.net
+0.0.0.0 an.yandex.ru
+
+# --- Taboola / Outbrain (in-feed SDKs) ---
+0.0.0.0 taboola.com
+0.0.0.0 cdn.taboola.com
+0.0.0.0 outbrain.com
+0.0.0.0 widget.outbrain.com

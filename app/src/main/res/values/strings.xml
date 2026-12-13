@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdShield</string>
+    <string name="app_wordmark">AdShield</string>
+    <string name="home_tagline">حاجب إعلانات على مستوى الجهاز</string>
+
+    <!-- الحالة -->
+    <string name="status_running">الحماية شغالة</string>
+    <string name="status_connecting">جاري التشغيل…</string>
+    <string name="status_stopped">متوقفة</string>
+    <string name="status_error">خطأ</string>
+
+    <!-- الرئيسية -->
+    <string name="home_blocked_today">محجوب النهاردة</string>
+    <string name="home_tap_to_start">دوس للتشغيل</string>
+    <string name="home_tap_to_stop">دوس للإيقاف</string>
+    <string name="home_week">آخر ٧ أيام</string>
+    <string name="home_queries">استعلامات</string>
+    <string name="home_domains">دومين</string>
+    <string name="home_lists_title">قوائم الحجب</string>
+    <string name="home_lists_subtitle">%1$d قائمة محمّلة · %2$s دومين</string>
+    <string name="home_last_update">آخر تحديث</string>
+    <string name="home_rules">عدد القواعد</string>
+    <string name="home_open_lists">افتح القوائم</string>
+    <string name="home_apps_title">إعلانات جوه التطبيقات</string>
+    <string name="home_apps_subtitle">الحجب بيشتغل على مستوى الجهاز، فبيمسك شبكات إعلانات التطبيقات زي AdMob وUnity وAppLovin قبل ما تتصل.</string>
+    <string name="home_apps_link">مين التطبيق اللي بيسرّب إعلانات</string>
+    <string name="home_apps_link_sub">شوف كل تطبيق وعدد الإعلانات اللي اتحجبت منه</string>
+    <string name="home_browser_link">متصفح AdShield</string>
+    <string name="home_browser_link_sub">تصفح من غير إعلانات ولا عناصر مزعجة</string>
+    <string name="home_footer">كل حاجة محلية على جهازك. مفيش سيرفر، مفيش حساب، مفيش تتبّع.</string>
+
+    <!-- القوائم -->
+    <string name="lists_title">القوائم</string>
+    <string name="lists_subtitle">%1$d دومين محجوب من %2$d قائمة</string>
+    <string name="lists_domains">%1$s دومين</string>
+    <string name="lists_mobile_tag">مخصصة لإعلانات التطبيقات</string>
+    <string name="lists_note">القوائم بتتحدّث من مصادرها الرسمية. التحديث بيتبني في الخلفية وبيتبدّل مرة واحدة، فالحجب مبيتوقفش ولا لحظة.</string>
+
+    <!-- الإحصائيات -->
+    <string name="stats_title">الإحصائيات</string>
+    <string name="stats_subtitle">كل الأرقام دي محفوظة على جهازك بس</string>
+    <string name="stats_today">النهاردة · %1$d</string>
+    <string name="stats_week">٧ أيام · %1$d</string>
+    <string name="stats_apps_title">أكتر تطبيقات بتتحجب فيها إعلانات</string>
+    <string name="stats_apps_subtitle">ده بيوريك أي تطبيق بيعرض إعلانات، والأرقام بتزيد كل ما تستخدمه</string>
+    <string name="stats_apps_empty">لسه مفيش تطبيق مسجّل. شغّل الحماية واستخدم التطبيقات عادي.</string>
+    <string name="stats_hosts_title">أكتر الدومينات المحجوبة</string>
+    <string name="stats_hosts_subtitle">أعلى ٨ دومينات</string>
+    <string name="stats_hosts_empty">لسه مفيش دومينات محجوبة.</string>
+    <string name="stats_log_title">السجل</string>
+    <string name="stats_log_subtitle">آخر %1$d حدث</string>
+    <string name="stats_log_empty">السجل فاضي.</string>
+    <string name="stats_unknown_app">تطبيق غير معروف</string>
+    <string name="stats_clear">امسح كل الإحصائيات</string>
+
+    <!-- المتصفح -->
+    <string name="browser_address_hint">اكتب عنوان أو ابحث</string>
+    <string name="browser_blocked_page">%1$d عنصر محجوب في الصفحة</string>
+
+    <!-- الإعدادات -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_dark">غامق</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_upstream">خادم DNS</string>
+    <string name="settings_upstream_sub">الاستعلامات المسموحة بتخرج من هنا. المحجوبة مبتخرجش خالص.</string>
+    <string name="settings_doh">DNS مشفّر (DoH)</string>
+    <string name="settings_doh_sub">Cloudflare عبر HTTPS — الأفضل على شبكات الموبايل</string>
+    <string name="settings_custom_upstream">خادم مخصص</string>
+    <string name="settings_custom_upstream_sub">مقفول — بيفضل الخادم الافتراضي</string>
+    <string name="settings_per_app">لكل تطبيق</string>
+    <string name="settings_per_app_sub">اختار تطبيقات معينة تحميها، أو تستثنيها</string>
+    <string name="settings_manage_apps">إدارة التطبيقات والاستثناءات</string>
+    <string name="settings_lists">تحديث القوائم</string>
+    <string name="settings_manual">يدوي</string>
+    <string name="settings_wifi_only">تحديث على Wi-Fi بس</string>
+    <string name="settings_wifi_only_sub">مبيستهلكش بيانات الموبايل</string>
+    <string name="settings_start_on_boot">يشتغل بعد إعادة التشغيل</string>
+    <string name="settings_start_on_boot_sub">لو الحماية كانت شغالة قبل ما تقفل الجهاز</string>
+    <string name="settings_privacy">الخصوصية والسجل</string>
+    <string name="settings_detailed_log">سجل تفصيلي</string>
+    <string name="settings_detailed_log_sub">يسجّل كل دومين. لو قفلته، العدادات بس اللي بتفضل.</string>
+    <string name="settings_day_1">يوم</string>
+    <string name="settings_day_7">٧ أيام</string>
+    <string name="settings_day_30">٣٠ يوم</string>
+    <string name="settings_cookies">حظر كوكيز الطرف التالت</string>
+    <string name="settings_cookies_sub">جوه متصفح AdShield</string>
+    <string name="settings_browser_dark">الوضع الليلي في المتصفح</string>
+    <string name="settings_browser_dark_sub">بيغمّق الصفحات اللي مفيهاش وضع ليلي</string>
+    <string name="settings_backup">نسخة من الإعدادات</string>
+    <string name="settings_export">تصدير</string>
+    <string name="settings_import">استيراد</string>
+    <string name="settings_exported">اتصدّرت</string>
+    <string name="settings_imported">اتستوردت</string>
+    <string name="settings_import_failed">الملف مش مقروء</string>
+    <string name="settings_about">عن التطبيق</string>
+    <string name="settings_about_sub">الإصدار، الحدود، والتراخيص</string>
+
+    <!-- الاستثناءات -->
+    <string name="whitelist_title">التطبيقات والاستثناءات</string>
+    <string name="whitelist_subtitle">استثناء دومين بيخليه يفتح عادي، واستثناء تطبيق بيخرجه من الحماية.</string>
+    <string name="whitelist_domains">دومينات</string>
+    <string name="whitelist_apps">تطبيقات</string>
+    <string name="whitelist_add_hint">مثال: bank.com</string>
+    <string name="whitelist_empty">مفيش دومينات مستثناة.</string>
+    <string name="split_title">نطاق الحماية</string>
+    <string name="split_subtitle">اختار تطبيقات معينة تتغطى، أو تستثني تطبيقات معينة.</string>
+    <string name="split_all_except">كل التطبيقات ما عدا المختار</string>
+    <string name="split_only">المختار بس</string>
+    <string name="split_search">ابحث عن تطبيق</string>
+    <string name="split_loading">جاري تحميل التطبيقات…</string>
+
+    <!-- الإشعارات -->
+    <string name="notif_channel_status">حالة الحماية</string>
+    <string name="notif_channel_status_desc">الإشعار الدائم اللي بيوضّح إن الحماية شغالة</string>
+    <string name="notif_running_title">AdShield شغال</string>
+    <string name="notif_running_text">%1$d إعلان اتحجب النهاردة</string>
+    <string name="notif_stopped_title">الحماية متوقفة</string>
+    <string name="notif_stopped_text">دوس لتفعيل الحماية تاني</string>
+    <string name="notif_revoked_title">الحماية اتوقفت</string>
+    <string name="notif_revoked_text">في VPN تاني اشتغل، فالنظام وقّف AdShield. دوس لتفعيله تاني.</string>
+
+    <!-- أخطاء -->
+    <string name="vpn_error_permission">مفيش إذن VPN. لازم توافق على الإذن عشان الحجب يشتغل.</string>
+    <string name="vpn_error_read">الاتصال بالـ VPN اتقطع. جرّب تشغّله تاني.</string>
+
+    <!-- التهيئة -->
+    <string name="onboarding_title_1">إعلانات أقل، من غير root</string>
+    <string name="onboarding_body_1">AdShield بيعمل VPN محلي على جهازك بس، بيستخدمه إنه يفلتر طلبات DNS. أي دومين إعلانات معروف بيترد عليه بعنوان فاضي، فالإعلان مبيتحمّلش أصلاً — جوه التطبيقات وفي المتصفح.</string>
+    <string name="onboarding_title_2">إيه اللي بيخرج من جهازك</string>
+    <string name="onboarding_body_2">مفيش أي ترافيك بيعدّي على سيرفر تابع لينا. الاستعلامات المسموحة بتروح لخادم DNS اللي تختاره، والمحجوبة بتترد محلياً. مفيش حساب، مفيش analytics، مفيش سيرفر.</string>
+    <string name="onboarding_title_3">إذن واحد بس</string>
+    <string name="onboarding_body_3">أندرويد بيطلب إذن VPN لأي تطبيق بيفلتر الشبكة. الإذن ده معناه إن التطبيق يشوف استعلامات DNS بس، ومش بيشوف محتوى اتصالاتك. تقدر تقفله في أي وقت من سويتش الرئيسية.</string>
+    <string name="onboarding_next">التالي</string>
+    <string name="onboarding_start">يلا نبدأ</string>
+
+    <!-- عن التطبيق -->
+    <string name="about_title">عن التطبيق</string>
+    <string name="about_version">الإصدار %1$s (بناء %2$d)</string>
+    <string name="about_limits_title">حدود الحماية</string>
+    <string name="about_limit_1">الحجب على مستوى DNS مش بيشيل الإعلانات اللي بتتقدم من نفس دومين الموقع.</string>
+    <string name="about_limit_2">التطبيقات اللي بتستخدم خادم DNS خاص بيها (DoH/DoT جوه التطبيق) بتتجاوز الحجب.</string>
+    <string name="about_limit_3">الإعلانات جوه التطبيقات بتتحجب لما تستخدم شبكات إعلانات معروفة. التطبيق اللي بيجيب إعلاناته من سيرفره هو مش هيتأثر.</string>
+    <string name="about_limit_4">مفيش أي اعتراض لاتصالات مشفّرة، ومفيش شهادات بتتثبّت.</string>
+    <string name="about_privacy_title">الخصوصية</string>
+    <string name="about_privacy_body">مفيش جمع بيانات. الإحصائيات والسجل بيتخزنوا في قاعدة بيانات على جهازك، وتقدر تمسحهم في أي وقت. التطبيق مش بيكلّم أي سيرفر غير خادم DNS اللي اخترته وتحميل القوائم.</string>
+    <string name="about_lists_title">مصادر القوائم</string>
+    <string name="about_lists_body">AdGuard DNS filter · StevenBlack hosts · EasyList · EasyPrivacy · AdGuard mobile ad servers، وقائمة مدمجة لشبكات إعلانات التطبيقات. كلها مفتوحة ومجانية، ومرخّصة بتراخيصها الأصلية (GPL-3.0 / CC BY-SA).</string>
+    <string name="about_fonts_title">الخطوط</string>
+    <string name="about_fonts_body">IBM Plex Sans Arabic — مرخّص بـ SIL Open Font License 1.1.</string>
+
+    <!-- عام -->
+    <string name="action_open">افتح</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_remove">حذف</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_reload">إعادة تحميل</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_forward">تقدّم</string>
+    <string name="action_stop">إيقاف</string>
+
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_lists">القوائم</string>
+    <string name="tab_stats">الإحصائيات</string>
+    <string name="tab_browser">المتصفح</string>
+    <string name="tab_settings">الإعدادات</string>
+</resources>

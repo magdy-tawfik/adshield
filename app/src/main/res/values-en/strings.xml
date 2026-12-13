@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdShield</string>
+    <string name="app_wordmark">AdShield</string>
+    <string name="home_tagline">System-wide ad blocking</string>
+
+    <string name="status_running">Protection on</string>
+    <string name="status_connecting">Starting…</string>
+    <string name="status_stopped">Off</string>
+    <string name="status_error">Error</string>
+
+    <string name="home_blocked_today">blocked today</string>
+    <string name="home_tap_to_start">Tap to start</string>
+    <string name="home_tap_to_stop">Tap to stop</string>
+    <string name="home_week">Last 7 days</string>
+    <string name="home_queries">queries</string>
+    <string name="home_domains">domains</string>
+    <string name="home_lists_title">Blocklists</string>
+    <string name="home_lists_subtitle">%1$d lists loaded · %2$s domains</string>
+    <string name="home_last_update">Last update</string>
+    <string name="home_rules">Rules</string>
+    <string name="home_open_lists">Open lists</string>
+    <string name="home_apps_title">Ads inside apps</string>
+    <string name="home_apps_subtitle">Blocking happens at the device level, so mobile ad networks like AdMob, Unity and AppLovin are stopped before they connect.</string>
+    <string name="home_apps_link">Which app leaks ads</string>
+    <string name="home_apps_link_sub">See every app and how many ads were blocked in it</string>
+    <string name="home_browser_link">AdShield browser</string>
+    <string name="home_browser_link_sub">Browse without ads or page clutter</string>
+    <string name="home_footer">Everything runs on your device. No server, no account, no tracking.</string>
+
+    <string name="lists_title">Lists</string>
+    <string name="lists_subtitle">%1$d blocked domains from %2$d lists</string>
+    <string name="lists_domains">%1$s domains</string>
+    <string name="lists_mobile_tag">Built for in-app ads</string>
+    <string name="lists_note">Lists update from their official sources. A new snapshot is built in the background and swapped in at once, so blocking never pauses.</string>
+
+    <string name="stats_title">Statistics</string>
+    <string name="stats_subtitle">All of this stays on your device</string>
+    <string name="stats_today">Today · %1$d</string>
+    <string name="stats_week">7 days · %1$d</string>
+    <string name="stats_apps_title">Apps with the most blocked ads</string>
+    <string name="stats_apps_subtitle">This shows which app is serving ads; counts grow as you use it</string>
+    <string name="stats_apps_empty">No app recorded yet. Turn protection on and use your apps normally.</string>
+    <string name="stats_hosts_title">Top blocked domains</string>
+    <string name="stats_hosts_subtitle">Top 8</string>
+    <string name="stats_hosts_empty">No blocked domains yet.</string>
+    <string name="stats_log_title">Log</string>
+    <string name="stats_log_subtitle">Last %1$d events</string>
+    <string name="stats_log_empty">The log is empty.</string>
+    <string name="stats_unknown_app">Unknown app</string>
+    <string name="stats_clear">Clear all statistics</string>
+
+    <string name="browser_address_hint">Search or type an address</string>
+    <string name="browser_blocked_page">%1$d blocked on this page</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_upstream">DNS server</string>
+    <string name="settings_upstream_sub">Allowed queries leave from here. Blocked ones never leave the device.</string>
+    <string name="settings_doh">Encrypted DNS (DoH)</string>
+    <string name="settings_doh_sub">Cloudflare over HTTPS, best on mobile networks</string>
+    <string name="settings_custom_upstream">Custom server</string>
+    <string name="settings_custom_upstream_sub">Off — the default server stays</string>
+    <string name="settings_per_app">Per app</string>
+    <string name="settings_per_app_sub">Choose apps to protect, or apps to leave alone</string>
+    <string name="settings_manage_apps">Manage apps and exceptions</string>
+    <string name="settings_lists">List updates</string>
+    <string name="settings_manual">Manual</string>
+    <string name="settings_wifi_only">Update on Wi-Fi only</string>
+    <string name="settings_wifi_only_sub">Saves mobile data</string>
+    <string name="settings_start_on_boot">Start after reboot</string>
+    <string name="settings_start_on_boot_sub">If protection was on before you restarted</string>
+    <string name="settings_privacy">Privacy and log</string>
+    <string name="settings_detailed_log">Detailed log</string>
+    <string name="settings_detailed_log_sub">Records every domain. With this off, only counters are kept.</string>
+    <string name="settings_day_1">1 day</string>
+    <string name="settings_day_7">7 days</string>
+    <string name="settings_day_30">30 days</string>
+    <string name="settings_cookies">Block third-party cookies</string>
+    <string name="settings_cookies_sub">Inside the AdShield browser</string>
+    <string name="settings_browser_dark">Browser dark mode</string>
+    <string name="settings_browser_dark_sub">Darkens pages that have no dark theme</string>
+    <string name="settings_backup">Settings backup</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_exported">Exported</string>
+    <string name="settings_imported">Imported</string>
+    <string name="settings_import_failed">That file could not be read</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_sub">Version, limits and licences</string>
+
+    <string name="whitelist_title">Apps and exceptions</string>
+    <string name="whitelist_subtitle">A domain exception lets a site through; an app exception takes an app out of the tunnel.</string>
+    <string name="whitelist_domains">Domains</string>
+    <string name="whitelist_apps">Apps</string>
+    <string name="whitelist_add_hint">e.g. bank.com</string>
+    <string name="whitelist_empty">No domain exceptions yet.</string>
+    <string name="split_title">Protection scope</string>
+    <string name="split_subtitle">Choose apps to cover, or apps to leave out.</string>
+    <string name="split_all_except">All apps except selected</string>
+    <string name="split_only">Selected apps only</string>
+    <string name="split_search">Search apps</string>
+    <string name="split_loading">Loading apps…</string>
+
+    <string name="notif_channel_status">Protection status</string>
+    <string name="notif_channel_status_desc">The ongoing notification that shows protection is on</string>
+    <string name="notif_running_title">AdShield is on</string>
+    <string name="notif_running_text">%1$d ads blocked today</string>
+    <string name="notif_stopped_title">Protection is off</string>
+    <string name="notif_stopped_text">Tap to turn protection back on</string>
+    <string name="notif_revoked_title">Protection stopped</string>
+    <string name="notif_revoked_text">Another VPN started, so the system stopped AdShield. Tap to turn it back on.</string>
+
+    <string name="vpn_error_permission">VPN permission is missing. Accept the prompt so blocking can run.</string>
+    <string name="vpn_error_read">The tunnel dropped. Try starting it again.</string>
+
+    <string name="onboarding_title_1">Fewer ads, no root</string>
+    <string name="onboarding_body_1">AdShield runs a local VPN on your device and uses it only to filter DNS requests. Known ad domains get an empty address back, so the ad never loads — inside apps and in the browser.</string>
+    <string name="onboarding_title_2">What leaves your device</string>
+    <string name="onboarding_body_2">No traffic passes through any server of ours. Allowed queries go to the DNS server you pick; blocked ones are answered locally. No account, no analytics, no backend.</string>
+    <string name="onboarding_title_3">One permission</string>
+    <string name="onboarding_body_3">Android asks for VPN consent for any app that filters the network. It lets AdShield see DNS requests only, never the content of your traffic. You can stop it any time from the home dial.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Get started</string>
+
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (build %2$d)</string>
+    <string name="about_limits_title">Protection limits</string>
+    <string name="about_limit_1">DNS-level blocking cannot remove ads served from a site\'s own domain.</string>
+    <string name="about_limit_2">Apps that use their own DNS (built-in DoH/DoT) bypass the filter.</string>
+    <string name="about_limit_3">In-app ads are blocked when the app uses a known ad network. An app serving ads from its own servers is unaffected.</string>
+    <string name="about_limit_4">No TLS interception and no certificates are installed.</string>
+    <string name="about_privacy_title">Privacy</string>
+    <string name="about_privacy_body">No data collection. Statistics and the log live in a local database you can clear at any time. The app contacts nothing except your chosen DNS server and the blocklist sources.</string>
+    <string name="about_lists_title">List sources</string>
+    <string name="about_lists_body">AdGuard DNS filter · StevenBlack hosts · EasyList · EasyPrivacy · AdGuard mobile ad servers, plus a bundled mobile ad-SDK list. All free and open, under their original licences (GPL-3.0 / CC BY-SA).</string>
+    <string name="about_fonts_title">Fonts</string>
+    <string name="about_fonts_body">IBM Plex Sans Arabic, licensed under the SIL Open Font License 1.1.</string>
+
+    <string name="action_open">Open</string>
+    <string name="action_add">Add</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_back">Back</string>
+    <string name="action_forward">Forward</string>
+    <string name="action_stop">Stop</string>
+
+    <string name="tab_home">Home</string>
+    <string name="tab_lists">Lists</string>
+    <string name="tab_stats">Stats</string>
+    <string name="tab_browser">Browser</string>
+    <string name="tab_settings">Settings</string>
+</resources>
