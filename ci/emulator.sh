@@ -16,10 +16,16 @@ echo "== install =="
 adb install -r app/build/outputs/apk/debug/app-debug.apk | tee evidence/install.txt
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tee -a evidence/install.txt
 
+# Arabic first, so the screenshots show the interface the user will actually see.
+adb root >/dev/null 2>&1 || true
+sleep 2
+adb shell "setprop persist.sys.locale ar-EG; setprop ctl.restart zygote" >/dev/null 2>&1 || true
+sleep 20
+
 echo "== screenshots from the running app =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
-tail -5 evidence/screenshot-test.txt
+tail -8 evidence/screenshot-test.txt
 
 for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 06-stats 07-browser 08-settings 09-home-after; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
@@ -62,7 +68,7 @@ adb logcat -d -s AndroidRuntime > evidence/runtime.txt 2>&1 || true
 echo "== verdict =="
 BLOCKED_OK=0
 for host in doubleclick.net googleads.g.doubleclick.net ads.vungle.com api.applovin.com sdk.ironsrc.com api.pangle.io; do
-  if grep -A1 -- "--- $host" evidence/ping-blocked.txt | grep -q "0.0.0.0"; then
+  if grep -A1 -- "--- $host" evidence/ping-blocked.txt | grep -Eq "\((0\.0\.0\.0|127\.0\.0\.1)\)"; then
     echo "blocked-as-expected: $host"
     BLOCKED_OK=$((BLOCKED_OK + 1))
   else

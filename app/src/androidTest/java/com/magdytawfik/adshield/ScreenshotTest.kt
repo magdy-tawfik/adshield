@@ -44,7 +44,26 @@ class ScreenshotTest {
         runCatching { scenario.close() }
     }
 
+    /** The emulator's launcher ANRs under software rendering; that dialog covers the app. */
+    private fun dismissBlockingDialog() {
+        val anr = device.findObject(By.textContains("isn't responding"))
+            ?: device.findObject(By.textContains("لا يستجيب"))
+        if (anr != null) {
+            val wait = device.findObject(By.text("Wait"))
+                ?: device.findObject(By.text("انتظار"))
+                ?: device.findObject(By.text("Close app"))
+            runCatching { wait?.click() }
+            device.waitForIdle()
+            Thread.sleep(700)
+        }
+        device.findObject(By.res("android:id/button1"))?.let {
+            runCatching { it.click() }
+            device.waitForIdle()
+        }
+    }
+
     private fun shot(name: String) {
+        dismissBlockingDialog()
         device.waitForIdle()
         Thread.sleep(900)
         val file = File(context.filesDir, "$name.png")
@@ -55,6 +74,7 @@ class ScreenshotTest {
     private fun clickText(vararg candidates: String, timeout: Long = 8_000): Boolean {
         val deadline = System.currentTimeMillis() + timeout
         while (System.currentTimeMillis() < deadline) {
+            dismissBlockingDialog()
             for (candidate in candidates) {
                 val node = device.findObject(By.text(candidate))
                 if (node != null) {
