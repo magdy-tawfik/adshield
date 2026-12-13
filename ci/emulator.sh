@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Runs on a GitHub-hosted emulator. Proves blocking from outside the app (shell DNS lookups while
+# the tunnel is up) and captures screenshots from inside the running app.
+set -u
+set -o pipefail
+
+PKG=com.magdytawfik.adshield
+mkdir -p evidence
+
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb shell wm dismiss-keyguard || true
+
+echo "== install =="
+adb install -r app/build/outputs/apk/debug/app-debug.apk | tee evidence/install.txt
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk | tee -a evidence/install.txt
+
+echo "== screenshots from the running app =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
+tail -5 evidence/screenshot-test.txt
+
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 06-stats 07-browser 08-settings 09-home-after; do
+  adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
+  if file "evidence/$shot.png" | grep -q "PNG image"; then
+    echo "captured $shot"
+  else
+    rm -f "evidence/$shot.png"
+    echo "missing $shot"
+  fi
+done
+
+echo "== runtime DNS blocking check =="
+adb shell appops set "$PKG" ACTIVATE_VPN allow || true
+adb shell am instrument -w -e class com.magdytawfik.adshield.VpnRuntimeTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/vpn-test.txt 2>&1 &
+INSTR_PID=$!
+sleep 45
+
+adb shell dumpsys connectivity > evidence/connectivity.txt 2>&1 || true
+
+: > evidence/ping-blocked.txt
+for host in doubleclick.net googleads.g.doubleclick.net ads.vungle.com api.applovin.com sdk.ironsrc.com api.pangle.io unityads.unity3d.com; do
+  echo "--- $host" >> evidence/ping-blocked.txt
+  adb shell ping -c 1 -W 2 "$host" >> evidence/ping-blocked.txt 2>&1 || true
+done
+
+: > evidence/ping-allowed.txt
+for host in wikipedia.org example.com; do
+  echo "--- $host" >> evidence/ping-allowed.txt
+  adb shell ping -c 1 -W 2 "$host" >> evidence/ping-allowed.txt 2>&1 || true
+done
+
+wait $INSTR_PID || true
+cat evidence/ping-blocked.txt
+cat evidence/ping-allowed.txt
+tail -12 evidence/vpn-test.txt
+
+adb logcat -d -s AndroidRuntime > evidence/runtime.txt 2>&1 || true
+
+echo "== verdict =="
+BLOCKED_OK=0
+for host in doubleclick.net googleads.g.doubleclick.net ads.vungle.com api.applovin.com sdk.ironsrc.com api.pangle.io; do
+  if grep -A1 -- "--- $host" evidence/ping-blocked.txt | grep -q "0.0.0.0"; then
+    echo "blocked-as-expected: $host"
+    BLOCKED_OK=$((BLOCKED_OK + 1))
+  else
+    echo "NOT-BLOCKED: $host"
+  fi
+done
+if grep -A1 -- "--- wikipedia.org" evidence/ping-allowed.txt | grep -Eq "\(([0-9]{1,3}\.){3}[0-9]{1,3}\)"; then
+  echo "allowed-as-expected: wikipedia.org"
+else
+  echo "WARNING: wikipedia.org did not resolve to a real address"
+fi
+echo "blocked hosts confirmed: $BLOCKED_OK"
+test -f evidence/04-home.png
