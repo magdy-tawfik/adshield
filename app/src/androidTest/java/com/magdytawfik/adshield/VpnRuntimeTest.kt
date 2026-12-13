@@ -1,7 +1,11 @@
 package com.magdytawfik.adshield
 
 import android.content.Intent
+import android.net.VpnService
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import androidx.test.platform.app.InstrumentationRegistry
 import com.magdytawfik.adshield.di.AppEntryPoint
 import com.magdytawfik.adshield.vpn.AdShieldVpnService
@@ -20,6 +24,18 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class VpnRuntimeTest {
+
+    /** The system consent dialog is the one thing appops cannot always bypass; click it. */
+    private fun grantVpnConsent(context: android.content.Context) {
+        val consent = VpnService.prepare(context) ?: return
+        context.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val ok = device.wait(Until.findObject(By.res("android:id/button1")), 12_000)
+            ?: device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)ok|allow|موافق|السماح"))), 5_000)
+        ok?.click()
+        device.waitForIdle()
+        Thread.sleep(1_500)
+    }
 
     @Test
     fun tunnelStartsAndBlocksKnownAdHosts() {
@@ -50,6 +66,7 @@ class VpnRuntimeTest {
         }
         assertTrue(!engine.isBlocked("wikipedia.org"))
 
+        grantVpnConsent(context)
         context.startForegroundService(
             Intent(context, AdShieldVpnService::class.java).setAction(AdShieldVpnService.ACTION_START)
         )

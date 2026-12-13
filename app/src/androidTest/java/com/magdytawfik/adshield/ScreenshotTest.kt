@@ -1,50 +1,92 @@
 package com.magdytawfik.adshield
 
-import android.graphics.Bitmap
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.magdytawfik.adshield.data.StatsRepository
 import com.magdytawfik.adshield.di.AppEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.runBlocking
-import org.junit.Rule
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.io.FileOutputStream
 
 /**
- * Walks the real app and saves a screenshot of every screen from the running UI.
+ * Walks the real app with UiAutomator and saves a full-screen screenshot of every screen.
  *
- * The statistics are seeded through the real repository so the screens show plausible numbers
- * instead of an empty state; everything else is the actual build.
+ * UiAutomator rather than the Compose test API on purpose: these are the pictures the user sees,
+ * so they should include the real window, not a detached composition. The statistics are seeded
+ * through the real repository first, so the screens show plausible numbers instead of empty states.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
 
-    @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val device = UiDevice.getInstance(instrumentation)
+    private lateinit var scenario: ActivityScenario<MainActivity>
 
-    private fun capture(name: String) {
-        composeRule.waitForIdle()
-        Thread.sleep(700)
-        val bitmap: Bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        val file = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "$name.png")
-        FileOutputStream(file).use { stream ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+    @Before
+    fun setUp() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        device.waitForIdle()
+        Thread.sleep(1500)
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { scenario.close() }
+    }
+
+    private fun shot(name: String) {
+        device.waitForIdle()
+        Thread.sleep(900)
+        val file = File(context.filesDir, "$name.png")
+        device.takeScreenshot(file)
+        println("ADSHIELD_SHOT $name ${file.length()} bytes")
+    }
+
+    private fun clickText(vararg candidates: String, timeout: Long = 8_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeout
+        while (System.currentTimeMillis() < deadline) {
+            for (candidate in candidates) {
+                val node = device.findObject(By.text(candidate))
+                if (node != null) {
+                    node.click()
+                    device.waitForIdle()
+                    Thread.sleep(500)
+                    return true
+                }
+            }
+            Thread.sleep(300)
+        }
+        return false
+    }
+
+    private fun dismissSystemDialogs() {
+        val ids = listOf(
+            "com.android.permissioncontroller:id/permission_allow_button",
+            "com.android.permissioncontroller:id/permission_allow_foreground_only_button",
+            "android:id/button1"
+        )
+        for (id in ids) {
+            device.findObject(By.res(id))?.let {
+                it.click()
+                device.waitForIdle()
+                Thread.sleep(400)
+            }
         }
     }
 
     private fun seedStats() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val entryPoint = EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
-        val stats = entryPoint.statsRepository()
+        val stats: StatsRepository = entryPoint.statsRepository()
         val apps = listOf(
             "com.instagram.android" to 214,
             "com.facebook.katana" to 168,
@@ -54,64 +96,56 @@ class ScreenshotTest {
         )
         val hosts = listOf(
             "googleads.g.doubleclick.net",
-            "graph.facebook.com.ads",
             "api.applovin.com",
             "unityads.unity3d.com",
             "ads.vungle.com",
             "sdk.ironsrc.com",
             "api.pangle.io",
-            "hkg1.mintegral.com"
+            "hkg1.mintegral.com",
+            "ads.chartboost.com"
         )
         runBlocking {
             for ((pkg, count) in apps) {
                 repeat(count) { stats.record(hosts[it % hosts.size], pkg, StatsRepository.Source.VPN, true) }
             }
-            Thread.sleep(1500)
         }
+        Thread.sleep(2500)
     }
 
     @Test
     fun captureEveryScreen() {
-        // Onboarding, three pages.
-        composeRule.waitForIdle()
-        capture("01-onboarding")
-        composeRule.onNodeWithTag("onboarding_action").performClick()
-        composeRule.waitForIdle()
-        capture("02-onboarding-2")
-        composeRule.onNodeWithTag("onboarding_action").performClick()
-        composeRule.waitForIdle()
-        capture("03-onboarding-3")
-        composeRule.onNodeWithTag("onboarding_action").performClick()
-        composeRule.waitForIdle()
+        shot("01-onboarding")
+        clickText("التالي", "Next")
+        shot("02-onboarding-2")
+        clickText("التالي", "Next")
+        shot("03-onboarding-3")
+        clickText("يلا نبدأ", "Get started")
+        dismissSystemDialogs()
 
         runCatching { seedStats() }
 
-        composeRule.waitForIdle()
-        capture("04-home")
-
-        composeRule.onNodeWithTag("nav_lists").performClick()
-        composeRule.waitForIdle()
+        device.waitForIdle()
         Thread.sleep(1200)
-        capture("05-lists")
+        shot("04-home")
 
-        composeRule.onNodeWithTag("nav_stats").performClick()
-        composeRule.waitForIdle()
+        assertTrue("lists tab not found", clickText("القوائم", "Lists"))
         Thread.sleep(1200)
-        capture("06-stats")
+        shot("05-lists")
 
-        composeRule.onNodeWithTag("nav_browser").performClick()
-        composeRule.waitForIdle()
-        Thread.sleep(1500)
-        capture("07-browser")
+        clickText("الإحصائيات", "Stats")
+        Thread.sleep(1200)
+        shot("06-stats")
 
-        composeRule.onNodeWithTag("nav_settings").performClick()
-        composeRule.waitForIdle()
-        Thread.sleep(800)
-        capture("08-settings")
+        clickText("المتصفح", "Browser")
+        Thread.sleep(2500)
+        shot("07-browser")
 
-        composeRule.onNodeWithTag("nav_home").performClick()
-        composeRule.waitForIdle()
-        Thread.sleep(800)
-        capture("09-home-after")
+        clickText("الإعدادات", "Settings")
+        Thread.sleep(1000)
+        shot("08-settings")
+
+        clickText("الرئيسية", "Home")
+        Thread.sleep(1000)
+        shot("09-home-after")
     }
 }
