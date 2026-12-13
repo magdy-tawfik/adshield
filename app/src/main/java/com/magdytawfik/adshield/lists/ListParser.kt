@@ -114,19 +114,37 @@ object ListParser {
             val host = if (hostEnd < 0) withoutPrefix else withoutPrefix.substring(0, hostEnd)
             if (host.isEmpty() || host.contains('*') || !host.contains('.')) return false
             val rest = if (hostEnd < 0) "" else withoutPrefix.substring(hostEnd)
-            val hasPath = rest.isNotEmpty() && (rest[0] == '/' || rest[0] == '^' && rest.length > 1 && rest[1] != '$')
-            if (hasPath && !isException) {
+            val hasOptions = rest.contains('$')
+            val hasPath = rest.isNotEmpty() && (rest[0] == '/' ||
+                (rest[0] == '^' && rest.length > 1 && rest[1] != '$'))
+            if (DomainSet.normalize(host) == null) return false
+
+            if (isException) {
+                // A blanket domain exception only comes from a bare `@@||host^`. Rules that carry a
+                // path or `$` options are scoped to a path, a request type or a source site, and
+                // treating those as "allow this whole domain" is exactly how an ad blocker quietly
+                // stops blocking (EasyList has `@@||doubleclick.net/ddm/$image,domain=...`).
+                if (hasOptions) return false
+                if (hasPath) {
+                    val path = rest.trimStart('^').substringBefore('$').trimStart('/').substringBefore('^')
+                    if (path.length >= 3) {
+                        urlRules.add(host, path, true)
+                        return true
+                    }
+                    return false
+                }
+                exceptions.add(host)
+                return true
+            }
+
+            if (hasPath) {
                 val path = rest.trimStart('^').substringBefore('$')
                 if (path.isNotEmpty() && path.length >= 3) {
                     urlRules.add(host, path.trimStart('/').substringBefore('^'), false)
                     return true
                 }
             }
-            if (rest.contains("\$") && rest.contains("domain=")) {
-                // Options scoped to a source domain: still a plain domain block for DNS.
-            }
-            if (DomainSet.normalize(host) == null) return false
-            if (isException) exceptions.add(host) else blocked.add(host)
+            blocked.add(host)
             return true
         }
 

@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val viewModel: RootViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+            val viewModel: RootViewModel = androidx.hilt.navigation.compose.hiltViewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
             LaunchedEffect(state.onboardingDone) {
                 if (state.onboardingDone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

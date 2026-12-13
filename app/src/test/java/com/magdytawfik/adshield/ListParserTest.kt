@@ -164,4 +164,81 @@ class ListParserTest {
         assertEquals(null, DomainSet.normalize("localhost"))
         assertEquals(null, DomainSet.normalize("bad domain"))
     }
+
+    @Test
+    fun scopedExceptionsDoNotDisableWholeDomainBlocking() {
+        // EasyList carries rules like @@||doubleclick.net/ddm/$image,domain=aetv.com.
+        // Treating those as "allow doubleclick.net" is how a blocker silently stops blocking.
+        val list = adblockList(
+            """
+            ||doubleclick.net^
+            @@||doubleclick.net/ddm/${'$'}image,domain=aetv.com|history.com
+            @@||doubleclick.net/clk;${'$'}popup,domain=play.google.com
+            @@||bare-allowed.example^
+            """.trimIndent()
+        )
+        val builder = FilterSnapshot.Builder()
+        builder.addList(list)
+        val engine = FilterEngine()
+        engine.swap(builder.build())
+
+        assertTrue(engine.isBlocked("doubleclick.net"))
+        assertTrue(engine.isBlocked("googleads.g.doubleclick.net"))
+        assertFalse(engine.isBlocked("bare-allowed.example"))
+        assertEquals(1, list.exceptions.size)
+    }
+
+    @Test
+    fun shippedListsBlockRealAdDomainsAndLeaveNormalSitesAlone() {
+        val mapping = mapOf(
+            "adguard.txt" to ListSources.ADGUARD_DNS,
+            "easylist.txt" to ListSources.EASYLIST,
+            "easyprivacy.txt" to ListSources.EASYPRIVACY,
+            "stevenblack.txt" to ListSources.STEVEN_BLACK,
+            "adguard_mobile.txt" to ListSources.ADGUARD_MOBILE,
+            "mobile_sdk.txt" to ListSources.MOBILE_SDK
+        )
+        val builder = FilterSnapshot.Builder()
+        for ((file, source) in mapping) {
+            val asset = File("src/main/assets/lists/$file")
+            assertTrue("$file missing", asset.exists())
+            builder.addList(ListParser.parse(asset.bufferedReader(), source, 0L).compiled)
+        }
+        val engine = FilterEngine()
+        engine.swap(builder.build())
+
+        val blocked = listOf(
+            "doubleclick.net",
+            "googleads.g.doubleclick.net",
+            "pubads.g.doubleclick.net",
+            "pagead2.googlesyndication.com",
+            "ads.vungle.com",
+            "api.applovin.com",
+            "sdk.ironsrc.com",
+            "is-gateway.ironsrc.com",
+            "api.pangle.io",
+            "hkg1.mintegral.com",
+            "ads.chartboost.com",
+            "api.inmobi.com",
+            "unityads.unity3d.com",
+            "an.facebook.com"
+        )
+        for (host in blocked) {
+            assertTrue("shipped lists should block $host", engine.isBlocked(host))
+        }
+
+        val allowed = listOf(
+            "wikipedia.org",
+            "github.com",
+            "api.whatsapp.com",
+            "graph.facebook.com",
+            "www.google.com",
+            "play.googleapis.com",
+            "api.github.com"
+        )
+        for (host in allowed) {
+            assertFalse("shipped lists must not block $host", engine.isBlocked(host))
+        }
+        println("shipped lists: ${engine.stats().blockedDomains} domains, ${engine.stats().rules} rules")
+    }
 }
