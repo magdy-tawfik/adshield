@@ -25,7 +25,20 @@ jobs:
         run: '"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
 
       - name: Unit tests, lint and debug build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+        # Runners intermittently fail to fetch the KSP plugin from Maven Central, which has
+        # nothing to do with this code. Retry, but a real test or lint failure still fails all
+        # three attempts.
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon \
+                -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; then
+              exit 0
+            fi
+            echo "build attempt $attempt failed, retrying in 20s"
+            sleep 20
+          done
+          echo "build failed three times"
+          exit 1
 
       - name: Test report
         if: always()
