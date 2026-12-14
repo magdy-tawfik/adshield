@@ -85,7 +85,7 @@ class ModeSwitchTest {
     }
 
     @Test
-    fun switchingBackToLocalRestoresDnsBlocking() = runBlocking {
+    fun switchingBackToLocalRestoresDnsBlocking(): Unit = runBlocking {
         // Inter-test cleanup, kept separate from the transition under test: if another test left
         // something running, that is recorded as cleanup and not as the app's behaviour.
         val vpn = entryPoint().vpnController()
@@ -125,5 +125,6 @@ class ModeSwitchTest {
         assertTrue("the peer still answered after switching back", !peerReachable())
         assertTrue("local DNS blocking did not resume after switching back", adDomainBlocked())
         android.util.Log.i("ADSHIELD", "SWITCH phase3 local=blocking peer=unreachable")
+        Unit
     }
 }

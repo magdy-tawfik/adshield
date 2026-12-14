@@ -226,19 +226,18 @@ class ScreenshotTest {
 
         // The mode selector, in both states: local protection selected, then VPN with no config
         // saved, which is the state a new install sees first.
-        runCatching { device.findObject(By.res("mode_vpn"))?.click() }
-        device.waitForIdle()
+        // Compose test tags are not resource ids, so these are driven by their visible Arabic
+        // labels; clicking by resource id silently did nothing and produced duplicate shots.
+        clickText("VPN")
         Thread.sleep(1200)
         shot("04b-vpn-mode-no-config")
-        runCatching { device.findObject(By.res("open_wireguard"))?.click() }
-        device.waitForIdle()
+        clickText("استورد الإعداد", "Import config")
         Thread.sleep(1200)
         shot("04c-wireguard-import")
         runCatching { device.pressBack() }
         device.waitForIdle()
         Thread.sleep(600)
-        runCatching { device.findObject(By.res("mode_local"))?.click() }
-        device.waitForIdle()
+        clickText("حماية محلية", "Local protection")
         Thread.sleep(1200)
 
         assertTrue("lists tab not found", clickBottomNav("القوائم", "Lists"))
