@@ -58,6 +58,23 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.QuickToggleTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/quick-test.txt 2>&1 || true
 tail -20 evidence/quick-test.txt
 
+echo "== custom DoH: endpoint validation =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.CustomDohTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/doh-test.txt 2>&1 || true
+tail -20 evidence/doh-test.txt
+
+echo "== quick settings panel =="
+adb shell cmd statusbar expand-settings >/dev/null 2>&1 || true
+sleep 4
+adb exec-out screencap -p > evidence/09-quick-settings.png
+adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+if file evidence/09-quick-settings.png | grep -q "PNG image"; then
+  echo "captured 09-quick-settings"
+else
+  rm -f evidence/09-quick-settings.png
+  echo "missing 09-quick-settings"
+fi
+
 echo "== bottom navigation: every tab must come back home =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.BottomNavTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/nav-test.txt 2>&1 || true
@@ -110,6 +127,12 @@ else
   echo "vpn-runtime-test: FAILED"
 fi
 grep "ADSHIELD_TEST" evidence/vpn-test.txt || true
+if grep -q "^OK (" evidence/doh-test.txt; then
+  echo "custom-doh: validation verified"
+else
+  echo "custom-doh: FAILED, see evidence/doh-test.txt"
+  DOH_FAILED=1
+fi
 if grep -q "^OK (" evidence/quick-test.txt; then
   echo "quick-toggle: widget and tile verified"
 else
@@ -135,5 +158,9 @@ if [ "${NAV_FAILED:-0}" = "1" ]; then
 fi
 if [ "${QUICK_FAILED:-0}" = "1" ]; then
   echo "failing the job: the quick toggle surface did not verify"
+  exit 1
+fi
+if [ "${DOH_FAILED:-0}" = "1" ]; then
+  echo "failing the job: the custom DoH validation did not verify"
   exit 1
 fi

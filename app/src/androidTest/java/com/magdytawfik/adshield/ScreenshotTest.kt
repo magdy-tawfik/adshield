@@ -251,13 +251,8 @@ class ScreenshotTest {
             clickText("إضافة", "Add", "إضافة الزر", "Add tile")
             Thread.sleep(1500)
         }
-        runCatching {
-            Runtime.getRuntime().exec(arrayOf("cmd", "statusbar", "expand-settings")).waitFor()
-        }
-        Thread.sleep(2500)
-        shot("09-quick-settings")
-        runCatching { Runtime.getRuntime().exec(arrayOf("cmd", "statusbar", "collapse")).waitFor() }
-        Thread.sleep(1000)
+        // The Quick Settings panel is captured from the shell instead: `cmd statusbar` needs
+        // shell rights, which an instrumentation test does not have.
 
         clickBottomNav("الرئيسية", "Home")
         Thread.sleep(1000)
