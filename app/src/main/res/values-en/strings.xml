@@ -156,6 +156,7 @@
     <string name="wg_paste_sub">The config your server or your provider gave you.</string>
     <string name="wg_hint">[Interface] … [Peer] …</string>
     <string name="wg_save">Check and save</string>
+    <string name="wg_open_file">Open a .conf file</string>
     <string name="wg_saved">Saved.</string>
     <string name="wg_stored_title">Saved config</string>
     <string name="wg_none">No config saved yet.</string>

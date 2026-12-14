@@ -36,14 +36,30 @@ object WireGuardTunnel {
     private var backend: Backend? = null
     private var tunnel: AppTunnel? = null
 
-    /** Null when the text is a usable WireGuard config, otherwise a short reason. */
+    /**
+     * Null when the text is a usable WireGuard config, otherwise a short reason.
+     *
+     * The parser's own message is deliberately not passed through: it quotes the offending line,
+     * and the offending line is usually a key. The reason is chosen from the exception type only,
+     * so a paste can never come back on screen or into a crash report.
+     */
     fun validate(configText: String): String? {
         if (configText.isBlank()) return "الإعداد فاضي"
         return try {
             Config.parse(configText.trim().reader().buffered())
             null
+        } catch (error: com.wireguard.config.BadConfigException) {
+            when (error.reason) {
+                com.wireguard.config.BadConfigException.Reason.MISSING_SECTION ->
+                    "الإعداد ناقص: لازم يكون فيه [Interface] و[Peer]"
+                com.wireguard.config.BadConfigException.Reason.INVALID_KEY ->
+                    "فيه مفتاح مش صالح في الإعداد"
+                com.wireguard.config.BadConfigException.Reason.INVALID_VALUE ->
+                    "فيه قيمة مش صالحة في الإعداد"
+                else -> "صيغة الإعداد مش مفهومة"
+            }
         } catch (error: Exception) {
-            "الإعداد مش صالح: ${error.message ?: "صيغة غير معروفة"}"
+            "صيغة الإعداد مش مفهومة"
         }
     }
 

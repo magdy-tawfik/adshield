@@ -1,5 +1,7 @@
 package com.magdytawfik.adshield.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,25 @@ fun WireGuardScreen(
     var text by remember { mutableStateOf("") }
     var problem by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // A .conf file from storage is how most people get one, so the screen accepts a file as well
+    // as a paste. The contents go straight into the field and are never logged.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val read = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    stream.bufferedReader().use { reader -> reader.readText().take(64 * 1024) }
+                }
+            }.getOrNull()
+            if (read.isNullOrBlank()) {
+                problem = "مقدرتش أقرا الملف ده."
+            } else {
+                text = read
+                problem = null
+                saved = false
+            }
+        }
+    }
     val savedSummary = remember(settings.wireGuardConfig) {
         if (settings.wireGuardConfig.isBlank()) null else WireGuardTunnel.summarize(settings.wireGuardConfig)
     }
@@ -118,6 +140,8 @@ fun WireGuardScreen(
                 )
                 Spacer(Modifier.height(8.dp))
             }
+            OpenFileButton { picker.launch(arrayOf("*/*")) }
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
                     val error = viewModel.saveWireGuardConfig(text)
@@ -147,5 +171,30 @@ fun WireGuardScreen(
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The secondary action: open a .conf file from storage. */
+@Composable
+private fun OpenFileButton(onClick: () -> Unit) {
+    val colors = adShieldColors
+    androidx.compose.material3.Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("wg_pick_file")
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = stringResource(R.string.wg_open_file),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+        )
     }
 }

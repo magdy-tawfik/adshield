@@ -89,6 +89,27 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.VpnCardTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/vpn-card-test.txt 2>&1 || true
 tail -8 evidence/vpn-card-test.txt
 
+echo "== controlled WireGuard peer (userspace, no relay) =="
+: > evidence/wgpeer.log
+if command -v go >/dev/null 2>&1; then
+  ( cd ci/wgpeer && go build -o /tmp/wgpeer . ) >> evidence/wgpeer.log 2>&1 || echo "wgpeer: build failed"
+else
+  echo "wgpeer: no Go toolchain" >> evidence/wgpeer.log
+fi
+WGPEER_PID=""
+if [ -x /tmp/wgpeer ]; then
+  /tmp/wgpeer -port 51820 -app-pub 7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13 >> evidence/wgpeer.log 2>&1 &
+  WGPEER_PID=$!
+  sleep 3
+fi
+cat evidence/wgpeer.log
+
+echo "== tunnel traffic: real packets through a peer we control =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.TunnelTrafficTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/tunnel-traffic-test.txt 2>&1 || true
+tail -12 evidence/tunnel-traffic-test.txt
+[ -n "$WGPEER_PID" ] && kill "$WGPEER_PID" 2>/dev/null
+
 echo "== WireGuard config: parse, refuse, and never show a key =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.WireGuardConfigTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/wg-config-test.txt 2>&1 || true
@@ -166,6 +187,12 @@ else
   echo "vpn-card: FAILED, see evidence/vpn-card-test.txt"
   VPN_CARD_FAILED=1
 fi
+if grep -q "^OK (" evidence/tunnel-traffic-test.txt; then
+  echo "tunnel-traffic: real packets through the controlled peer"
+else
+  echo "tunnel-traffic: FAILED, see evidence/tunnel-traffic-test.txt"
+  TUNNEL_FAILED=1
+fi
 if grep -q "^OK (" evidence/wg-config-test.txt; then
   echo "wireguard-config: parse and refusal verified"
 else
@@ -185,6 +212,10 @@ else
 fi
 
 test -f evidence/04-home.png
+if [ "${TUNNEL_FAILED:-0}" = "1" ]; then
+  echo "failing the job: the tunnel did not carry traffic through the controlled peer"
+  exit 1
+fi
 if [ "${WG_FAILED:-0}" = "1" ]; then
   echo "failing the job: the WireGuard config handling did not verify"
   exit 1

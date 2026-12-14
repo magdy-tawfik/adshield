@@ -30,6 +30,10 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
       - name: Android SDK
         run: '"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
 

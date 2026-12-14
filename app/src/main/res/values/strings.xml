@@ -169,6 +169,7 @@
     <string name="wg_paste_sub">الإعداد اللي بيجي من السيرفر بتاعك أو من الخدمة اللي مشترك فيها.</string>
     <string name="wg_hint">[Interface] … [Peer] …</string>
     <string name="wg_save">تحقق واحفظ</string>
+    <string name="wg_open_file">افتح ملف .conf</string>
     <string name="wg_saved">اتحفظ.</string>
     <string name="wg_stored_title">الإعداد المحفوظ</string>
     <string name="wg_none">مفيش إعداد محفوظ لسه.</string>
