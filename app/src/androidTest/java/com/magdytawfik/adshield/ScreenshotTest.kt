@@ -228,6 +228,14 @@ class ScreenshotTest {
         Thread.sleep(1200)
         shot("05-lists")
 
+        // The trackers group sits below the ad lists; scroll to it so the shot shows it.
+        repeat(3) {
+            device.swipe(360, 1200, 360, 380, 24)
+            device.waitForIdle()
+            Thread.sleep(500)
+        }
+        shot("05b-lists-trackers")
+
         clickBottomNav("الإحصائيات", "Stats")
         Thread.sleep(1200)
         shot("06-stats")

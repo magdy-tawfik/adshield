@@ -53,7 +53,7 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
 tail -8 evidence/screenshot-test.txt
 
-for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 06-stats 07-browser 08-settings 09-home-after; do
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 06-stats 07-settings 08-home-after; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
   if file "evidence/$shot.png" | grep -q "PNG image"; then
     echo "captured $shot"
