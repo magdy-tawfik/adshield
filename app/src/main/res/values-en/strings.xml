@@ -143,9 +143,9 @@
     <string name="action_back">Back</string>
     <string name="action_forward">Forward</string>
     <string name="action_stop">Stop</string>
-    <string name="vpn_card_title">VPN</string>
-    <string name="vpn_card_on">On - filtering DNS on this device</string>
-    <string name="vpn_card_off">Off - switch it on</string>
+    <string name="vpn_card_title">Local VPN</string>
+    <string name="vpn_card_on">On - local tunnel, not a remote connection</string>
+    <string name="vpn_card_off">Off - local tunnel, not a remote connection</string>
     <string name="vpn_card_note">A local tunnel inside your phone only: no server outside, it does not hide your address and does not encrypt the rest of your traffic - it filters DNS requests.</string>
 
 
