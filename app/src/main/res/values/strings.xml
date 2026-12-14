@@ -162,6 +162,10 @@
     <string name="mode_vpn">VPN</string>
     <string name="vpn_state_up">VPN شغّال</string>
     <string name="vpn_state_down">VPN متوقف</string>
+    <string name="vpn_waiting_traffic">التونيل فتح — لسه بنتأكد إن الترافيك بيعدّي</string>
+    <string name="vpn_other_active">الجهاز لسه فيه اتصال VPN شغال، ومش هقدر أفتح التونيل دلوقتي. رجعت للحماية المحلية، وجرّب تاني بعد شوية.</string>
+    <string name="vpn_failed_restored">التونيل ما اشتغلش، ورجعت للحماية المحلية.</string>
+    <string name="vpn_restore_failed">التونيل ما اشتغلش والحماية المحلية ما رجعتش. جرّب من الزرار الكبير.</string>
     <string name="vpn_note_vpn">بيشفّر الترافيك بين جهازك والخدمة اللي إنت مختارها. مش بيغيّر بلدك، وبيوقف حجب الإعلانات وهو شغّال.</string>
     <string name="vpn_missing_config">VPN محتاج إعداد WireGuard الأول.</string>
     <string name="vpn_import_action">استورد الإعداد</string>

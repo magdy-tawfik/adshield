@@ -86,6 +86,7 @@ fun HomeScreen(
     val wireGuard by viewModel.wireGuardState.collectAsStateWithLifecycle()
     val modeError by viewModel.modeError.collectAsStateWithLifecycle()
     val needsConfig by viewModel.needsConfig.collectAsStateWithLifecycle()
+    val traffic by viewModel.traffic.collectAsStateWithLifecycle()
     val wgUp = wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.UP
     val modeRunning = if (tunnelMode == AppSettings.TUNNEL_VPN) wgUp else running
     val statusColor = when (vpnState.state) {
@@ -107,6 +108,9 @@ fun HomeScreen(
     val modeStatus = when {
         tunnelMode == AppSettings.TUNNEL_LOCAL && running && !rulesReady ->
             stringResource(R.string.status_loading_rules)
+        tunnelMode == AppSettings.TUNNEL_VPN && wgUp &&
+            traffic != com.magdytawfik.adshield.vpn.WireGuardTunnel.Traffic.FLOWING ->
+            stringResource(R.string.vpn_waiting_traffic)
         tunnelMode == AppSettings.TUNNEL_VPN && wgUp -> stringResource(R.string.vpn_state_up)
         tunnelMode == AppSettings.TUNNEL_VPN &&
             wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.CONNECTING ->

@@ -50,6 +50,9 @@ class HomeViewModel @Inject constructor(
      * protection keeps running, but the card has to offer the import path instead of leaving the
      * request unanswered.
      */
+    private val _traffic = MutableStateFlow(WireGuardTunnel.Traffic.UNKNOWN)
+    val traffic: StateFlow<WireGuardTunnel.Traffic> = _traffic.asStateFlow()
+
     private val _needsConfig = MutableStateFlow(false)
     val needsConfig: StateFlow<Boolean> = _needsConfig.asStateFlow()
 
@@ -61,6 +64,33 @@ class HomeViewModel @Inject constructor(
 
     init {
         refreshTotals()
+        // "Up" is the library's claim. Whether any byte has come back is the evidence, so it is
+        // polled while the tunnel is up and the card shows the difference.
+        viewModelScope.launch {
+            while (true) {
+                _traffic.value = if (WireGuardTunnel.snapshot.value.state == WireGuardTunnel.State.UP) {
+                    WireGuardTunnel.traffic()
+                } else {
+                    WireGuardTunnel.Traffic.UNKNOWN
+                }
+                kotlinx.coroutines.delay(2_000)
+            }
+        }
+    }
+
+    /**
+     * Puts local protection back after a failed switch, and says whether it worked.
+     *
+     * It calls start() directly and never asks for consent again: a rollback must not pop a
+     * consent dialog, and it must not displace whatever VPN is holding the slot. If our own
+     * service cannot start because something else is there, this returns false and the card says so.
+     */
+    private suspend fun restoreLocalProtection(): Boolean {
+        vpn.start()
+        val up = vpn.awaitRunning()
+        settings.setProtectionEnabled(up)
+        settings.setTunnelMode(AppSettings.TUNNEL_LOCAL)
+        return up
     }
 
     fun refreshTotals() {
@@ -128,9 +158,24 @@ class HomeViewModel @Inject constructor(
                 vpn.stop()
                 vpn.awaitStopped()
                 settings.setProtectionEnabled(false)
+                // Our own service is stopped. If a VPN network is still present we cannot tell
+                // who owns it from here, so the message stays neutral, nothing is stopped, and no
+                // consent is requested. It is a wait-and-report, not an accusation.
+                if (!vpn.awaitNoVpnNetwork()) {
+                    val restored = restoreLocalProtection()
+                    _modeError.value = appContext.getString(
+                        if (restored) com.magdytawfik.adshield.R.string.vpn_other_active
+                        else com.magdytawfik.adshield.R.string.vpn_restore_failed
+                    )
+                    return@launch
+                }
                 val connected = WireGuardTunnel.connect(appContext, config)
                 if (!connected) {
-                    _modeError.value = WireGuardTunnel.snapshot.value.message
+                    val restored = restoreLocalProtection()
+                    _modeError.value = appContext.getString(
+                        if (restored) com.magdytawfik.adshield.R.string.vpn_failed_restored
+                        else com.magdytawfik.adshield.R.string.vpn_restore_failed
+                    )
                     return@launch
                 }
             } else {
@@ -138,7 +183,7 @@ class HomeViewModel @Inject constructor(
                 // take it, so this waits for that with a bound instead of assuming a sleep is
                 // enough, and it does not claim protection until the filter says it is up.
                 WireGuardTunnel.disconnect()
-                if (!WireGuardTunnel.awaitDown()) {
+                if (!WireGuardTunnel.awaitDown() || !vpn.awaitNoVpnNetwork()) {
                     _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_slot_busy)
                     return@launch
                 }

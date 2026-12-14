@@ -148,6 +148,10 @@
     <string name="mode_vpn">VPN</string>
     <string name="vpn_state_up">VPN on</string>
     <string name="vpn_state_down">VPN off</string>
+    <string name="vpn_waiting_traffic">Tunnel opened - still checking that traffic gets through</string>
+    <string name="vpn_other_active">A VPN connection is still active on this device, so the tunnel cannot open right now. Local protection is back on; try again in a moment.</string>
+    <string name="vpn_failed_restored">The tunnel did not come up, and local protection is back on.</string>
+    <string name="vpn_restore_failed">The tunnel did not come up and local protection did not come back. Use the big dial.</string>
     <string name="vpn_note_vpn">Encrypts the traffic between your phone and the service you chose. It does not change your country, and local ad blocking pauses while it is on.</string>
     <string name="vpn_missing_config">VPN needs a WireGuard config first.</string>
     <string name="vpn_import_action">Import config</string>

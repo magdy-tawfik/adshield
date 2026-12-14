@@ -70,6 +70,33 @@ class VpnController @Inject constructor(
         return false
     }
 
+    /**
+     * Whether the device currently has a VPN network at all, whoever owns it.
+     *
+     * Used only to wait for our own service to release the slot; nothing here stops or touches a
+     * VPN that is not ours. If one is still there after our service reports stopped, it belongs to
+     * something else and the app says so instead of interfering.
+     */
+    fun anyVpnActive(): Boolean = try {
+        val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val network = manager?.activeNetwork ?: return false
+        manager.getNetworkCapabilities(network)?.hasTransport(
+            android.net.NetworkCapabilities.TRANSPORT_VPN
+        ) == true
+    } catch (error: Exception) {
+        false
+    }
+
+    /** Bounded wait for the device to be free of any VPN network. */
+    suspend fun awaitNoVpnNetwork(timeoutMs: Long = 8_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (!anyVpnActive()) return true
+            kotlinx.coroutines.delay(250)
+        }
+        return !anyVpnActive()
+    }
+
     /** For a failure report: what the filter and the system consent state look like right now. */
     fun diagnostics(): String =
         "localState=${VpnStatus.snapshot.value.state} prepare=${consentIntent() != null} message=${VpnStatus.snapshot.value.message}" 

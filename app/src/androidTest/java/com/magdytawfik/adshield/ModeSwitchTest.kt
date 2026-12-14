@@ -158,6 +158,12 @@ class ModeSwitchTest {
         assertTrue("the tunnel did not come up", WireGuardTunnel.connect(context, testConfig))
         val peerUp = awaitPeer()
         assertTrue("the peer was unreachable with the tunnel up: ${peerUp.second}", peerUp.first)
+        // The peer answering is the traffic. This is the backend's own byte counter agreeing with
+        // it, so "up" alone can never pass for a working tunnel.
+        assertTrue(
+            "the peer answered but the tunnel reports no received bytes: ${WireGuardTunnel.diagnostics()}",
+            WireGuardTunnel.traffic() == WireGuardTunnel.Traffic.FLOWING
+        )
         assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlockedNow())
         android.util.Log.i("ADSHIELD", "SWITCH phase2 tunnel=up peer=reachable local_filter=out")
 

@@ -109,11 +109,36 @@ object WireGuardTunnel {
         false
     }
 
+    /** Whether real traffic has crossed yet. "Up" is the library's claim; this is evidence. */
+    enum class Traffic { NONE_YET, FLOWING, UNKNOWN }
+
+    fun traffic(): Traffic = try {
+        val activeBackend = backend
+        val activeTunnel = tunnel
+        if (activeBackend == null || activeTunnel == null) {
+            Traffic.UNKNOWN
+        } else {
+            val stats = activeBackend.getStatistics(activeTunnel)
+            when {
+                stats == null -> Traffic.UNKNOWN
+                stats.totalRx() > 0 -> Traffic.FLOWING
+                else -> Traffic.NONE_YET
+            }
+        }
+    } catch (error: Exception) {
+        Traffic.UNKNOWN
+    }
+
     /** What the tunnel thinks it is doing, for a failure report. Contains no config material. */
     fun diagnostics(): String {
         val names = runCatching { backend?.runningTunnelNames?.joinToString(",") }.getOrNull() ?: "?"
         val state = runCatching { tunnel?.let { backend?.getState(it)?.name } }.getOrNull() ?: "?"
-        return "wgState=${_snapshot.value.state} backend=$state running=$names"
+        val rx = runCatching {
+            val b = backend
+            val t = tunnel
+            if (b == null || t == null) -1L else b.getStatistics(t)?.totalRx() ?: -1L
+        }.getOrDefault(-1L)
+        return "wgState=${_snapshot.value.state} backend=$state running=$names rx=$rx"
     }
 
     suspend fun disconnect() = withContext(Dispatchers.IO) {
