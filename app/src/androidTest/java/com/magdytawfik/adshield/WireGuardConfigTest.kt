@@ -16,8 +16,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WireGuardConfigTest {
 
-    private val placeholderKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
-    private val placeholderPeer = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB="
+    // Synthetic, non-zero, and the same pair the tunnel traffic test uses. An all-zero private key
+    // is not a usable X25519 key and the parser rejects it, which is what the first version of this
+    // test got wrong: the fixture was invalid, not the app.
+    private val placeholderKey = "ERERERERERERERERERERERERERERERERERERERERERE="
+    private val placeholderPeer = "D6poTtKIZ7l/Smot7l34zpdOdrcBjj8iocTPJnhXDyA="
 
     private val goodConfig = """
         [Interface]
