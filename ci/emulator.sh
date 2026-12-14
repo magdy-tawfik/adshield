@@ -64,6 +64,13 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.CustomDohTest \
 tail -20 evidence/doh-test.txt
 
 echo "== quick settings panel =="
+# Put our tile in the panel before opening it: the system prompt for adding a tile needs a
+# human tap, and this script is the closest thing to one. The emulator runs as root here.
+adb shell settings put secure sysui_qs_tiles \
+  "custom(com.magdytawfik.adshield/.vpn.AdShieldTileService),wifi,cell,battery,airplane,flashlight" \
+  >/dev/null 2>&1 || true
+adb shell killall com.android.systemui >/dev/null 2>&1 || true
+sleep 8
 adb shell cmd statusbar expand-settings >/dev/null 2>&1 || true
 sleep 4
 adb exec-out screencap -p > evidence/09-quick-settings.png
