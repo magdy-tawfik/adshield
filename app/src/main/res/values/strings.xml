@@ -156,7 +156,23 @@
     <string name="action_forward">تقدّم</string>
     <string name="action_stop">إيقاف</string>
 
-    <string name="vpn_card_title">VPN محلي</string>
+    <string name="vpn_card_title">نوع الاتصال</string>
+    <string name="mode_local">حماية محلية</string>
+    <string name="mode_vpn">VPN</string>
+    <string name="vpn_state_up">VPN شغّال</string>
+    <string name="vpn_state_down">VPN متوقف</string>
+    <string name="vpn_note_vpn">بيشفّر الترافيك بين جهازك والخدمة اللي إنت مختارها. مش بيغيّر بلدك، وبيوقف حجب الإعلانات وهو شغّال.</string>
+    <string name="vpn_missing_config">VPN محتاج إعداد WireGuard الأول.</string>
+    <string name="vpn_import_action">استورد الإعداد</string>
+    <string name="wg_title">إعداد WireGuard</string>
+    <string name="wg_paste_title">الصق الإعداد</string>
+    <string name="wg_paste_sub">الإعداد اللي بيجي من السيرفر بتاعك أو من الخدمة اللي مشترك فيها.</string>
+    <string name="wg_hint">[Interface] … [Peer] …</string>
+    <string name="wg_save">تحقق واحفظ</string>
+    <string name="wg_saved">اتحفظ.</string>
+    <string name="wg_stored_title">الإعداد المحفوظ</string>
+    <string name="wg_none">مفيش إعداد محفوظ لسه.</string>
+    <string name="wg_note">الإعداد بيتخزن مشفّر على جهازك، ومش بيتبعت لأي مكان تاني. المفاتيح مش بتظهر على الشاشة ولا في السجل.</string>
     <string name="vpn_card_on">شغّال — نفق محلي، مش اتصال بعيد</string>
     <string name="vpn_card_off">متوقف — نفق محلي، مش اتصال بعيد</string>
     <string name="vpn_card_note">نفق محلي جوّا جهازك بس: مفيش سيرفر برّه، ومش بيخفي عنوانك ولا بيشفّر باقي الترافيك — بيفلتر استعلامات DNS.</string>

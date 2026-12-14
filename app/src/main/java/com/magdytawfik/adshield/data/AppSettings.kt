@@ -17,7 +17,9 @@ data class AppSettings(
     val retentionDays: Int = 7,
     val detailedLog: Boolean = true,
     val whitelistDomains: Set<String> = emptySet(),
-    val lastUpdateMillis: Long = 0L
+    val lastUpdateMillis: Long = 0L,
+    val tunnelMode: String = TUNNEL_LOCAL,
+    val wireGuardConfig: String = ""
 ) {
     companion object {
         const val THEME_SYSTEM = "system"
@@ -26,5 +28,9 @@ data class AppSettings(
 
         const val SPLIT_ALL_EXCEPT = "all_except"
         const val SPLIT_ONLY = "only"
+
+        /** Local protection (DNS filter) or VPN mode (a WireGuard tunnel the user configured). */
+        const val TUNNEL_LOCAL = "local"
+        const val TUNNEL_VPN = "vpn"
     }
 }

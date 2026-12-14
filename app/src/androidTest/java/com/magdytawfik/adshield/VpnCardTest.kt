@@ -9,7 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import com.magdytawfik.adshield.vpn.VpnStatus
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -87,14 +87,19 @@ class VpnCardTest {
     }
 
     @Test
-    fun theVpnCardTogglesTheTunnel() {
+    fun theModeSelectorShowsBothModesAndRefusesVpnWithoutAConfig() {
         skipOnboardingIfNeeded()
         waitFor("screen_home")
         waitFor("vpn_card")
-        assertTrue("the VPN switch is missing", exists("vpn_switch"))
+        assertTrue("the VPN card is missing", exists("vpn_card"))
 
+        assertTrue("local mode option is missing", exists("mode_local"))
+        assertTrue("vpn mode option is missing", exists("mode_vpn"))
+
+        // No config is saved on a fresh install, so VPN mode must refuse to start rather than
+        // opening a tunnel with nothing to connect to.
         val before = VpnStatus.snapshot.value.state
-        rule.onNodeWithTag("vpn_switch").performClick()
+        rule.onNodeWithTag("mode_vpn").performClick()
         rule.waitForIdle()
         acceptConsentIfShown()
 
@@ -105,7 +110,8 @@ class VpnCardTest {
             acceptConsentIfShown()
             after = VpnStatus.snapshot.value.state
         }
-        assertNotEquals("the VPN switch did not change the tunnel state", before, after)
-        println("ADSHIELD_VPN_CARD before=$before after=$after")
+        assertEquals("VPN mode must not start a tunnel without a config", before, after)
+        assertTrue("the missing-config state is not shown", exists("open_wireguard"))
+        println("ADSHIELD_MODE_SELECTOR before=$before after=$after")
     }
 }

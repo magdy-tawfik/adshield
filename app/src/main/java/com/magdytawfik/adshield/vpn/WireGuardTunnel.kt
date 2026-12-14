@@ -1,0 +1,101 @@
+package com.magdytawfik.adshield.vpn
+
+import android.content.Context
+import com.wireguard.android.backend.Backend
+import com.wireguard.android.backend.GoBackend
+import com.wireguard.android.backend.Tunnel
+import com.wireguard.config.Config
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+
+/**
+ * VPN mode: a WireGuard tunnel to an endpoint the user brings.
+ *
+ * Nothing is bundled and no endpoint is chosen for the user. The config text is parsed by the
+ * WireGuard library itself, so a config that does not parse never reaches the tunnel. Keys are
+ * never logged, never shown and never included in [Snapshot.summary]: only the peer endpoint and
+ * the number of local addresses are safe to put on screen.
+ */
+object WireGuardTunnel {
+
+    enum class State { DOWN, CONNECTING, UP, ERROR }
+
+    data class Snapshot(
+        val state: State = State.DOWN,
+        val message: String? = null,
+        /** Endpoint and address count only. Never a key, never the private part. */
+        val summary: String? = null
+    )
+
+    private val _snapshot = MutableStateFlow(Snapshot())
+    val snapshot: StateFlow<Snapshot> = _snapshot.asStateFlow()
+
+    private var backend: Backend? = null
+    private var tunnel: AppTunnel? = null
+
+    /** Null when the text is a usable WireGuard config, otherwise a short reason. */
+    fun validate(configText: String): String? {
+        if (configText.isBlank()) return "الإعداد فاضي"
+        return try {
+            Config.parse(configText.trim().reader().buffered())
+            null
+        } catch (error: Exception) {
+            "الإعداد مش صالح: ${error.message ?: "صيغة غير معروفة"}"
+        }
+    }
+
+    fun summarize(configText: String): String? = try {
+        val config = Config.parse(configText.trim().reader().buffered())
+        val endpoint = config.peers.firstOrNull()?.endpoint?.orElse(null)?.toString() ?: "?"
+        "الطرف الآخر: $endpoint · عناوين محلية: ${config.`interface`.addresses.size}"
+    } catch (error: Exception) {
+        null
+    }
+
+    suspend fun connect(context: Context, configText: String): Boolean = withContext(Dispatchers.IO) {
+        _snapshot.value = Snapshot(State.CONNECTING, summary = summarize(configText))
+        try {
+            val config = Config.parse(configText.trim().reader().buffered())
+            val activeBackend = backend ?: GoBackend(context.applicationContext).also { backend = it }
+            val activeTunnel = tunnel ?: AppTunnel().also { tunnel = it }
+            activeBackend.setState(activeTunnel, Tunnel.State.UP, config)
+            _snapshot.value = Snapshot(State.UP, summary = summarize(configText))
+            true
+        } catch (error: Exception) {
+            _snapshot.value = Snapshot(
+                State.ERROR,
+                message = error.message ?: "التونيل ما اشتغلش",
+                summary = summarize(configText)
+            )
+            false
+        }
+    }
+
+    suspend fun disconnect() = withContext(Dispatchers.IO) {
+        try {
+            val activeBackend = backend
+            val activeTunnel = tunnel
+            if (activeBackend != null && activeTunnel != null) {
+                activeBackend.setState(activeTunnel, Tunnel.State.DOWN, null)
+            }
+        } catch (error: Exception) {
+            // Already down, or the service was taken away by the system: nothing to undo.
+        }
+        _snapshot.value = Snapshot(State.DOWN, summary = _snapshot.value.summary)
+    }
+
+    class AppTunnel(private val name: String = "adshield-vpn") : Tunnel {
+        @Volatile
+        var state: Tunnel.State = Tunnel.State.DOWN
+            private set
+
+        override fun getName(): String = name
+
+        override fun onStateChange(newState: Tunnel.State) {
+            state = newState
+        }
+    }
+}

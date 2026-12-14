@@ -35,6 +35,7 @@ import com.magdytawfik.adshield.ui.screens.OnboardingScreen
 import com.magdytawfik.adshield.ui.screens.SettingsScreen
 import com.magdytawfik.adshield.ui.screens.StatsScreen
 import com.magdytawfik.adshield.ui.screens.WhitelistScreen
+import com.magdytawfik.adshield.ui.screens.WireGuardScreen
 import com.magdytawfik.adshield.ui.theme.adShieldColors
 
 object Routes {
@@ -45,6 +46,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val WHITELIST = "whitelist"
     const val ABOUT = "about"
+    const val WIREGUARD = "wireguard"
 }
 
 private data class Tab(
@@ -142,7 +144,8 @@ fun AdShieldApp(
             composable(Routes.HOME) {
                 HomeScreen(
                     onOpenLists = { navController.navigate(Routes.LISTS) },
-                    onOpenStats = { navController.navigate(Routes.STATS) }
+                    onOpenStats = { navController.navigate(Routes.STATS) },
+                    onOpenWireGuard = { navController.navigate(Routes.WIREGUARD) }
                 )
             }
             composable(Routes.LISTS) {
@@ -162,6 +165,9 @@ fun AdShieldApp(
             }
             composable(Routes.ABOUT) {
                 AboutScreen()
+            }
+            composable(Routes.WIREGUARD) {
+                WireGuardScreen(onBack = { navController.popBackStack() })
             }
         }
     }

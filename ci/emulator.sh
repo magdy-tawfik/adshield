@@ -89,6 +89,11 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.VpnCardTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/vpn-card-test.txt 2>&1 || true
 tail -8 evidence/vpn-card-test.txt
 
+echo "== WireGuard config: parse, refuse, and never show a key =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.WireGuardConfigTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/wg-config-test.txt 2>&1 || true
+tail -6 evidence/wg-config-test.txt
+
 echo "== bottom navigation: every tab must come back home =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.BottomNavTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/nav-test.txt 2>&1 || true
@@ -96,7 +101,7 @@ tail -20 evidence/nav-test.txt
 
 # 09-quick-settings is captured from the shell above; pulling it here would overwrite it with
 # an empty file, because the app has no such file in its own storage.
-for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 05c-lists-extended 06-stats 07-settings 08-home-after 10-widget-off 10-widget-on; do
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 04b-vpn-mode-no-config 04c-wireguard-import 05-lists 05b-lists-trackers 05c-lists-extended 06-stats 07-settings 08-home-after 10-widget-off 10-widget-on; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
   if file "evidence/$shot.png" | grep -q "PNG image"; then
     echo "captured $shot"
@@ -161,6 +166,12 @@ else
   echo "vpn-card: FAILED, see evidence/vpn-card-test.txt"
   VPN_CARD_FAILED=1
 fi
+if grep -q "^OK (" evidence/wg-config-test.txt; then
+  echo "wireguard-config: parse and refusal verified"
+else
+  echo "wireguard-config: FAILED, see evidence/wg-config-test.txt"
+  WG_FAILED=1
+fi
 if grep -q "^OK (" evidence/nav-test.txt; then
   echo "bottom-nav: every tab returns home"
 else
@@ -174,6 +185,10 @@ else
 fi
 
 test -f evidence/04-home.png
+if [ "${WG_FAILED:-0}" = "1" ]; then
+  echo "failing the job: the WireGuard config handling did not verify"
+  exit 1
+fi
 if [ "${VPN_CARD_FAILED:-0}" = "1" ]; then
   echo "failing the job: the VPN card did not move the tunnel"
   exit 1

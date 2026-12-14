@@ -1,5 +1,6 @@
 package com.magdytawfik.adshield.ui.screens
 
+import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,6 +10,8 @@ import com.magdytawfik.adshield.data.StatsRepository
 import com.magdytawfik.adshield.lists.ListRepository
 import com.magdytawfik.adshield.vpn.VpnController
 import com.magdytawfik.adshield.vpn.VpnStatus
+import com.magdytawfik.adshield.vpn.WireGuardTunnel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,6 +23,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val settings: SettingsRepository,
     private val stats: StatsRepository,
     private val lists: ListRepository,
@@ -35,6 +39,14 @@ class HomeViewModel @Inject constructor(
 
     private val _consentRequest = MutableStateFlow<Intent?>(null)
     val consentRequest: StateFlow<Intent?> = _consentRequest.asStateFlow()
+
+    val wireGuardState: StateFlow<WireGuardTunnel.Snapshot> = WireGuardTunnel.snapshot
+
+    private val _modeError = MutableStateFlow<String?>(null)
+    val modeError: StateFlow<String?> = _modeError.asStateFlow()
+
+    /** Which mode the user asked for while the system consent dialog was in the way. */
+    private var pendingMode: String? = null
 
     private val _weekBlocked = MutableStateFlow(0)
     val weekBlocked: StateFlow<Int> = _weekBlocked.asStateFlow()
@@ -67,7 +79,61 @@ class HomeViewModel @Inject constructor(
 
     fun onConsentResult(granted: Boolean) {
         _consentRequest.value = null
-        if (granted) startNow()
+        val mode = pendingMode
+        pendingMode = null
+        if (!granted) {
+            _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_error_permission)
+            return
+        }
+        if (mode != null) applyMode(mode) else startNow()
+    }
+
+    /**
+     * Switches between local protection and the WireGuard tunnel. Only one can hold the system's
+     * VPN slot, so the other is always stopped first, and a mode that cannot run is refused with a
+     * message instead of being left half on.
+     */
+    fun setTunnelMode(mode: String) {
+        _modeError.value = null
+        val consent = vpn.consentIntent()
+        if (consent != null) {
+            pendingMode = mode
+            _consentRequest.value = consent
+            return
+        }
+        applyMode(mode)
+    }
+
+    private fun applyMode(mode: String) {
+        viewModelScope.launch {
+            if (mode == AppSettings.TUNNEL_VPN) {
+                val config = settings.current.wireGuardConfig
+                if (config.isBlank()) {
+                    _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_missing_config)
+                    return@launch
+                }
+                vpn.stop()
+                settings.setProtectionEnabled(false)
+                val connected = WireGuardTunnel.connect(appContext, config)
+                if (!connected) {
+                    _modeError.value = WireGuardTunnel.snapshot.value.message
+                    return@launch
+                }
+            } else {
+                WireGuardTunnel.disconnect()
+                vpn.start()
+                settings.setProtectionEnabled(true)
+            }
+            settings.setTunnelMode(mode)
+        }
+    }
+
+    /** Returns null when the config parsed and was saved, otherwise the reason it was refused. */
+    fun saveWireGuardConfig(text: String): String? {
+        val problem = WireGuardTunnel.validate(text)
+        if (problem != null) return problem
+        viewModelScope.launch { settings.setWireGuardConfig(text) }
+        return null
     }
 
     private fun startNow() {

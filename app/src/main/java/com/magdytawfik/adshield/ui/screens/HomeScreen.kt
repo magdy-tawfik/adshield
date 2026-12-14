@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.magdytawfik.adshield.R
+import com.magdytawfik.adshield.data.AppSettings
 import com.magdytawfik.adshield.ui.components.IconBadge
 import com.magdytawfik.adshield.ui.components.KeyValueRow
 import com.magdytawfik.adshield.ui.components.MetricBlock
@@ -57,6 +58,7 @@ import java.util.Locale
 fun HomeScreen(
     onOpenLists: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenWireGuard: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
@@ -80,6 +82,11 @@ fun HomeScreen(
     }
 
     val running = vpnState.state == VpnStatus.State.RUNNING
+    val tunnelMode = settings.tunnelMode
+    val wireGuard by viewModel.wireGuardState.collectAsStateWithLifecycle()
+    val modeError by viewModel.modeError.collectAsStateWithLifecycle()
+    val wgUp = wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.UP
+    val modeRunning = if (tunnelMode == AppSettings.TUNNEL_VPN) wgUp else running
     val statusColor = when (vpnState.state) {
         VpnStatus.State.RUNNING -> colors.running
         VpnStatus.State.CONNECTING -> colors.warning
@@ -91,6 +98,15 @@ fun HomeScreen(
         VpnStatus.State.CONNECTING -> stringResource(R.string.status_connecting)
         VpnStatus.State.ERROR -> stringResource(R.string.status_error)
         VpnStatus.State.STOPPED -> stringResource(R.string.status_stopped)
+    }
+
+    val modeStatus = when {
+        tunnelMode == AppSettings.TUNNEL_VPN && wgUp -> stringResource(R.string.vpn_state_up)
+        tunnelMode == AppSettings.TUNNEL_VPN &&
+            wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.CONNECTING ->
+            stringResource(R.string.status_connecting)
+        tunnelMode == AppSettings.TUNNEL_VPN -> stringResource(R.string.vpn_state_down)
+        else -> statusText
     }
 
     // The dial fills as today's count approaches a soft target, so the number has a shape.
@@ -215,6 +231,9 @@ fun HomeScreen(
         // named: he asked for a VPN button, and hiding it inside the dial made it look like the
         // app had none. The note is part of the card on purpose -- a switch labelled VPN that does
         // not say what it does would let him believe his traffic is hidden, and it is not.
+        // Two modes, named apart at the label level: local protection filters DNS on the phone,
+        // VPN mode is a WireGuard tunnel the user brings a config for. Only one can hold the
+        // system VPN slot, so the card switches between them instead of stacking them.
         ShieldCard(modifier = Modifier.testTag("vpn_card")) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -222,7 +241,7 @@ fun HomeScreen(
             ) {
                 IconBadge(
                     icon = Icons.Filled.Lock,
-                    tint = if (running) colors.running else colors.muted
+                    tint = if (modeRunning) colors.running else colors.muted
                 )
                 Spacer(Modifier.size(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -232,33 +251,69 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(
-                            if (running) R.string.vpn_card_on else R.string.vpn_card_off
-                        ),
+                        text = modeStatus,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (running) colors.running else colors.muted
+                        color = if (modeRunning) colors.running else colors.muted
                     )
                 }
-                Switch(
-                    checked = running,
-                    onCheckedChange = { viewModel.toggleProtection() },
-                    enabled = vpnState.state != VpnStatus.State.CONNECTING,
-                    modifier = Modifier.testTag("vpn_switch"),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                ModeOption(
+                    label = stringResource(R.string.mode_local),
+                    selected = tunnelMode == AppSettings.TUNNEL_LOCAL,
+                    tag = "mode_local",
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.setTunnelMode(AppSettings.TUNNEL_LOCAL) }
+                Spacer(Modifier.size(8.dp))
+                ModeOption(
+                    label = stringResource(R.string.mode_vpn),
+                    selected = tunnelMode == AppSettings.TUNNEL_VPN,
+                    tag = "mode_vpn",
+                    modifier = Modifier.weight(1f)
+                ) { viewModel.setTunnelMode(AppSettings.TUNNEL_VPN) }
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = stringResource(R.string.vpn_card_note),
+                text = stringResource(
+                    if (tunnelMode == AppSettings.TUNNEL_VPN) R.string.vpn_note_vpn else R.string.vpn_card_note
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )
+            if (tunnelMode == AppSettings.TUNNEL_VPN && settings.wireGuardConfig.isBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.vpn_missing_config),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.warning
+                )
+                Spacer(Modifier.height(6.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    modifier = Modifier
+                        .testTag("open_wireguard")
+                        .clickable { onOpenWireGuard() }
+                ) {
+                    Text(
+                        text = stringResource(R.string.vpn_import_action),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+            val problem = modeError ?: wireGuard.message
+            if (problem != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = problem,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.stopped
+                )
+            }
         }
-
-        Spacer(Modifier.height(14.dp))
 
         ShieldCard(
             title = stringResource(R.string.home_lists_title),
@@ -492,4 +547,41 @@ internal fun Long.formatDate(): String {
     if (this <= 0L) return "—"
     val formatter = SimpleDateFormat("d MMM · HH:mm", Locale("ar"))
     return formatter.format(Date(this))
+}
+
+/** One half of the mode selector: a tappable surface that shows which mode is active. */
+@Composable
+private fun ModeOption(
+    label: String,
+    selected: Boolean,
+    tag: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = adShieldColors
+    Surface(
+        modifier = modifier
+            .testTag(tag)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.small,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        },
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else colors.cardBorder
+        )
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.primary else colors.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp)
+        )
+    }
 }

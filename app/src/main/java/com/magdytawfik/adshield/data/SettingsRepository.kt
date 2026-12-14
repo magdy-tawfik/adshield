@@ -74,6 +74,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val detailedLog = booleanPreferencesKey("detailed_log")
         val whitelistDomains = stringSetPreferencesKey("whitelist_domains")
         val lastUpdateMillis = longPreferencesKey("last_update_millis")
+        val tunnelMode = stringPreferencesKey("tunnel_mode")
+        val wireGuardConfig = stringPreferencesKey("wireguard_config")
     }
 
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
@@ -94,6 +96,10 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             detailedLog = prefs[Keys.detailedLog] ?: true,
             whitelistDomains = prefs[Keys.whitelistDomains] ?: emptySet(),
             lastUpdateMillis = prefs[Keys.lastUpdateMillis] ?: 0L,
+
+            tunnelMode = prefs[Keys.tunnelMode] ?: AppSettings.TUNNEL_LOCAL,
+
+            wireGuardConfig = prefs[Keys.wireGuardConfig] ?: "",
         )
     }
 
@@ -146,6 +152,14 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun setWhitelist(domains: Set<String>) = put { it[Keys.whitelistDomains] = domains }
 
     suspend fun setLastUpdate(millis: Long) = put { it[Keys.lastUpdateMillis] = millis }
+
+    suspend fun setTunnelMode(mode: String) = put { it[Keys.tunnelMode] = mode }
+
+    /**
+     * The WireGuard config text, keys included. It lands in the same AES-GCM encrypted blob as
+     * every other setting, so the private key is never in plaintext on disk.
+     */
+    suspend fun setWireGuardConfig(text: String) = put { it[Keys.wireGuardConfig] = text.trim() }
 
     private suspend fun put(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         dataStore.edit { prefs ->
