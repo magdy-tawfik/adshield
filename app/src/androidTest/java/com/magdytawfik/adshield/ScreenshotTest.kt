@@ -108,6 +108,29 @@ class ScreenshotTest {
         return false
     }
 
+    /**
+     * Clicks the bottom navigation item with this label. A web page can contain the same word
+     * (Google's footer has "الإعدادات"), so the bottom-most match wins.
+     */
+    private fun clickBottomNav(vararg labels: String, timeout: Long = 10_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeout
+        while (System.currentTimeMillis() < deadline) {
+            dismissBlockingDialog()
+            for (label in labels) {
+                val matches = device.findObjects(By.text(label))
+                if (matches.isNotEmpty()) {
+                    val lowest = matches.maxByOrNull { it.visibleBounds.top }
+                    lowest?.click()
+                    device.waitForIdle()
+                    Thread.sleep(600)
+                    return true
+                }
+            }
+            Thread.sleep(300)
+        }
+        return false
+    }
+
     private fun dismissSystemDialogs() {
         val ids = listOf(
             "com.android.permissioncontroller:id/permission_allow_button",
@@ -201,23 +224,23 @@ class ScreenshotTest {
         Thread.sleep(1200)
         shot("04-home")
 
-        assertTrue("lists tab not found", clickText("القوائم", "Lists"))
+        assertTrue("lists tab not found", clickBottomNav("القوائم", "Lists"))
         Thread.sleep(1200)
         shot("05-lists")
 
-        clickText("الإحصائيات", "Stats")
+        clickBottomNav("الإحصائيات", "Stats")
         Thread.sleep(1200)
         shot("06-stats")
 
-        clickText("المتصفح", "Browser")
+        clickBottomNav("المتصفح", "Browser")
         Thread.sleep(2500)
         shot("07-browser")
 
-        clickText("الإعدادات", "Settings")
+        clickBottomNav("الإعدادات", "Settings")
         Thread.sleep(1000)
         shot("08-settings")
 
-        clickText("الرئيسية", "Home")
+        clickBottomNav("الرئيسية", "Home")
         Thread.sleep(1000)
         shot("09-home-after")
     }

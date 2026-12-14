@@ -302,10 +302,15 @@ fun BrowserScreen(viewModel: BrowserViewModel = hiltViewModel()) {
                     modifier = Modifier.weight(1f)
                 ) {
                     TextField(
-                        value = "\u200E" + addressText,
-                        onValueChange = { addressText = it.removePrefix("\u200E") },
+                        value = addressText,
+                        onValueChange = { addressText = it },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        // The URL is Latin text inside an RTL screen: without an explicit LTR
+                        // paragraph direction a trailing slash jumps to the far left.
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+                        ),
                         placeholder = { Text(stringResource(R.string.browser_address_hint)) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
