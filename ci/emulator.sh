@@ -69,8 +69,9 @@ echo "== quick settings panel =="
 adb shell settings put secure sysui_qs_tiles \
   "custom(com.magdytawfik.adshield/.vpn.AdShieldTileService),wifi,cell,battery,airplane,flashlight" \
   >/dev/null 2>&1 || true
-adb shell killall com.android.systemui >/dev/null 2>&1 || true
+adb shell pkill -f com.android.systemui >/dev/null 2>&1 || adb shell killall com.android.systemui >/dev/null 2>&1 || true
 sleep 8
+adb shell settings get secure sysui_qs_tiles > evidence/qs-tiles.txt 2>&1 || true
 adb shell cmd statusbar expand-settings >/dev/null 2>&1 || true
 sleep 4
 adb exec-out screencap -p > evidence/09-quick-settings.png
