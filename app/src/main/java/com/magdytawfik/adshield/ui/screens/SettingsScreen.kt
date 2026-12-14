@@ -175,6 +175,53 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(12.dp))
 
+        ShieldCard(
+            title = stringResource(R.string.settings_quick),
+            subtitle = stringResource(R.string.settings_quick_sub)
+        ) {
+            PillButton(
+                text = stringResource(R.string.settings_quick_tile),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                        val statusBar = context.getSystemService(android.app.StatusBarManager::class.java)
+                        runCatching {
+                            statusBar?.requestAddTileService(
+                                android.content.ComponentName(
+                                    context,
+                                    com.magdytawfik.adshield.vpn.AdShieldTileService::class.java
+                                ),
+                                context.getString(R.string.app_name),
+                                android.graphics.drawable.Icon.createWithResource(
+                                    context,
+                                    R.drawable.ic_tile_shield
+                                ),
+                                java.util.concurrent.Executor { it.run() }
+                            ) { result: Int ->
+                                statusMessage = context.getString(
+                                    if (result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) {
+                                        R.string.settings_quick_tile_added
+                                    } else {
+                                        R.string.settings_quick_tile_hint
+                                    }
+                                )
+                            }
+                        }
+                    } else {
+                        statusMessage = context.getString(R.string.settings_quick_old_android)
+                    }
+                }
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.settings_quick_widget_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
         ShieldCard(title = stringResource(R.string.settings_lists)) {
             SegmentedRow(
                 options = listOf(

@@ -244,6 +244,21 @@ class ScreenshotTest {
         Thread.sleep(1000)
         shot("07-settings")
 
+        // Ask the system to add the Quick Settings tile, confirm its prompt, then open the panel
+        // so the screenshot shows the real tile with the real state.
+        if (clickText("أضف زر في الإعدادات السريعة", "Add the Quick Settings tile")) {
+            Thread.sleep(1500)
+            clickText("إضافة", "Add", "إضافة الزر", "Add tile")
+            Thread.sleep(1500)
+        }
+        runCatching {
+            Runtime.getRuntime().exec(arrayOf("cmd", "statusbar", "expand-settings")).waitFor()
+        }
+        Thread.sleep(2500)
+        shot("09-quick-settings")
+        runCatching { Runtime.getRuntime().exec(arrayOf("cmd", "statusbar", "collapse")).waitFor() }
+        Thread.sleep(1000)
+
         clickBottomNav("الرئيسية", "Home")
         Thread.sleep(1000)
         shot("08-home-after")

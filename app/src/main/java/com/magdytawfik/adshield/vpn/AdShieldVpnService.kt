@@ -125,6 +125,7 @@ class AdShieldVpnService : VpnService() {
     private fun startTunnel() {
         if (running) return
         VpnStatus.set(VpnStatus.State.CONNECTING)
+        ProtectionControl.notifyStateChanged(this)
         val current = settings.current
         val builder = Builder()
             .setSession("AdShield")
@@ -172,6 +173,7 @@ class AdShieldVpnService : VpnService() {
         running = true
         blockedSinceNotification = 0
         VpnStatus.set(VpnStatus.State.RUNNING)
+        ProtectionControl.notifyStateChanged(this)
         registerNetworkCallback()
         readerThread = Thread({ readLoop(descriptor) }, "adshield-dns").apply {
             priority = Thread.NORM_PRIORITY + 1
@@ -378,6 +380,7 @@ class AdShieldVpnService : VpnService() {
     private fun stopTunnel(revoked: Boolean) {
         if (!running && tunInterface == null) {
             VpnStatus.set(VpnStatus.State.STOPPED)
+            ProtectionControl.notifyStateChanged(this)
             return
         }
         running = false
@@ -391,6 +394,7 @@ class AdShieldVpnService : VpnService() {
         tcpSessions.clear()
         resolver.clearCache()
         VpnStatus.set(VpnStatus.State.STOPPED)
+        ProtectionControl.notifyStateChanged(this)
         if (revoked) {
             Notifications.stopped(this, revoked = true)
         }

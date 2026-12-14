@@ -175,4 +175,19 @@
     <string name="lists_downloading">بيتحمّل…</string>
     <string name="lists_waiting_download">مستنية التحميل</string>
     <string name="lists_not_downloaded">مش متحمّلة</string>
+
+    <string name="tile_on">الحماية شغالة</string>
+    <string name="tile_off">الحماية متوقفة</string>
+    <string name="widget_on">محمي</string>
+    <string name="widget_off">متوقف</string>
+    <string name="widget_hint_on">اضغط للإيقاف</string>
+    <string name="widget_hint_off">اضغط للتشغيل</string>
+    <string name="widget_description">تشغيل وإيقاف الحماية من الشاشة الرئيسية</string>
+    <string name="settings_quick">وصول سريع</string>
+    <string name="settings_quick_sub">تشغيل وإيقاف الحماية من غير ما تفتح التطبيق</string>
+    <string name="settings_quick_tile">أضف زر في الإعدادات السريعة</string>
+    <string name="settings_quick_tile_hint">من لوحة الإعدادات السريعة (اسحب من فوق) هتلاقي زر AdShield</string>
+    <string name="settings_quick_tile_added">تم — الزر بقى في الإعدادات السريعة</string>
+    <string name="settings_quick_widget_hint">والويدجت: اضغط مطول على الشاشة الرئيسية ← الودجات ← AdShield</string>
+    <string name="settings_quick_old_android">الزر بيتضاف يدوياً من لوحة الإعدادات السريعة على النسخة دي من أندرويد</string>
 </resources>

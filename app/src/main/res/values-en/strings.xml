@@ -162,4 +162,19 @@
     <string name="lists_downloading">Downloading…</string>
     <string name="lists_waiting_download">Waiting to download</string>
     <string name="lists_not_downloaded">Not downloaded</string>
+
+    <string name="tile_on">Protection on</string>
+    <string name="tile_off">Protection off</string>
+    <string name="widget_on">Protected</string>
+    <string name="widget_off">Off</string>
+    <string name="widget_hint_on">Tap to turn off</string>
+    <string name="widget_hint_off">Tap to turn on</string>
+    <string name="widget_description">Turn protection on and off from the home screen</string>
+    <string name="settings_quick">Quick access</string>
+    <string name="settings_quick_sub">Turn protection on and off without opening the app</string>
+    <string name="settings_quick_tile">Add the Quick Settings tile</string>
+    <string name="settings_quick_tile_hint">The AdShield tile appears in the Quick Settings panel</string>
+    <string name="settings_quick_tile_added">Added to Quick Settings</string>
+    <string name="settings_quick_widget_hint">Widget: long-press the home screen, Widgets, AdShield</string>
+    <string name="settings_quick_old_android">On this Android version the tile is added by hand from the Quick Settings panel</string>
 </resources>

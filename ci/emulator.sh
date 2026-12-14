@@ -53,12 +53,17 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
 tail -8 evidence/screenshot-test.txt
 
+echo "== quick toggle: widget renders, its tap toggles protection =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.QuickToggleTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/quick-test.txt 2>&1 || true
+tail -20 evidence/quick-test.txt
+
 echo "== bottom navigation: every tab must come back home =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.BottomNavTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/nav-test.txt 2>&1 || true
 tail -20 evidence/nav-test.txt
 
-for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 06-stats 07-settings 08-home-after; do
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 06-stats 07-settings 08-home-after 09-quick-settings 10-widget-off 10-widget-on; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
   if file "evidence/$shot.png" | grep -q "PNG image"; then
     echo "captured $shot"
@@ -105,6 +110,12 @@ else
   echo "vpn-runtime-test: FAILED"
 fi
 grep "ADSHIELD_TEST" evidence/vpn-test.txt || true
+if grep -q "^OK (" evidence/quick-test.txt; then
+  echo "quick-toggle: widget and tile verified"
+else
+  echo "quick-toggle: FAILED, see evidence/quick-test.txt"
+  QUICK_FAILED=1
+fi
 if grep -q "^OK (" evidence/nav-test.txt; then
   echo "bottom-nav: every tab returns home"
 else
@@ -120,5 +131,9 @@ fi
 test -f evidence/04-home.png
 if [ "${NAV_FAILED:-0}" = "1" ]; then
   echo "failing the job: the bottom navigation did not return home"
+  exit 1
+fi
+if [ "${QUICK_FAILED:-0}" = "1" ]; then
+  echo "failing the job: the quick toggle surface did not verify"
   exit 1
 fi
