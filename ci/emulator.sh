@@ -110,6 +110,17 @@ adb shell am instrument -w -e class com.magdytawfik.adshield.TunnelTrafficTest \
 tail -12 evidence/tunnel-traffic-test.txt
 [ -n "$WGPEER_PID" ] && kill "$WGPEER_PID" 2>/dev/null
 
+echo "== mode switch: back to local must restore DNS blocking =="
+if [ -x /tmp/wgpeer ]; then
+  /tmp/wgpeer -port 51820 -app-pub 7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13 >> evidence/wgpeer.log 2>&1 &
+  WGPEER2_PID=$!
+  sleep 3
+fi
+adb shell am instrument -w -e class com.magdytawfik.adshield.ModeSwitchTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/mode-switch-test.txt 2>&1 || true
+tail -12 evidence/mode-switch-test.txt
+[ -n "${WGPEER2_PID:-}" ] && kill "$WGPEER2_PID" 2>/dev/null
+
 echo "== WireGuard config: parse, refuse, and never show a key =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.WireGuardConfigTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/wg-config-test.txt 2>&1 || true
@@ -187,6 +198,12 @@ else
   echo "vpn-card: FAILED, see evidence/vpn-card-test.txt"
   VPN_CARD_FAILED=1
 fi
+if grep -q "^OK (" evidence/mode-switch-test.txt; then
+  echo "mode-switch: local blocking resumes after VPN mode"
+else
+  echo "mode-switch: FAILED, see evidence/mode-switch-test.txt"
+  SWITCH_FAILED=1
+fi
 if grep -q "^OK (" evidence/tunnel-traffic-test.txt; then
   echo "tunnel-traffic: real packets through the controlled peer"
 else
@@ -212,6 +229,10 @@ else
 fi
 
 test -f evidence/04-home.png
+if [ "${SWITCH_FAILED:-0}" = "1" ]; then
+  echo "failing the job: switching back did not restore local blocking"
+  exit 1
+fi
 if [ "${TUNNEL_FAILED:-0}" = "1" ]; then
   echo "failing the job: the tunnel did not carry traffic through the controlled peer"
   exit 1
