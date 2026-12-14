@@ -125,6 +125,10 @@ class ModeSwitchTest {
             WireGuardTunnel.disconnect()
             WireGuardTunnel.awaitDown()
         }
+        // The app loads the lists from RootViewModel the moment MainActivity starts. This test
+        // drives the service directly, so it has to do the same first; without it the engine is
+        // empty and the failure reads like a blocking bug when it is a missing setup step.
+        entryPoint().listRepository().initialize()
         dumpState("start")
         startLocal()
         dumpState("after-local-start")
