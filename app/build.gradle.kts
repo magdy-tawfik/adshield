@@ -118,7 +118,10 @@ dependencies {
     // WireGuard core for VPN mode. The library is Apache-2.0, wireguard-go underneath is MIT, and
     // its own VpnService is merged into our manifest: only one VPN can be up at a time, which is
     // why VPN mode and local protection are exclusive in the UI.
-    implementation("com.wireguard.android:tunnel:1.0.20260102")
+    // Vendored, not resolved from Maven Central: the emulator run failed four times in a row with
+    // HTTP 429 from repo.maven.apache.org while fetching this artifact, which is an environment
+    // problem we cannot fix from here. The file is the published AAR, unchanged, Apache-2.0.
+    implementation(files("libs/wireguard-tunnel-1.0.20260102.aar"))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
