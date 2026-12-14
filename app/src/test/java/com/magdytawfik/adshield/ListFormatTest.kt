@@ -307,4 +307,38 @@ class ListFormatTest {
         )
     }
 
+    @Test
+    fun anAnnoyanceListCannotUnblockADomainAnAdListBlocks() {
+        // Fanboy's and AdGuard's annoyance lists carry whole-domain exceptions (ikea.com,
+        // cdn.flowplayer.com, ...) that exist to protect their own cosmetic rules. We do not run
+        // cosmetic rules, so those exceptions must not reach the global exception set: a list
+        // added to reduce noise must never loosen an ad or tracker block.
+        val adList = ListParser.parse(
+            BufferedReader(StringReader("||doubleclick.net^\n||ikea-ads.example^\n")),
+            ListSources.ADGUARD_DNS,
+            0L
+        ).compiled
+        val annoyances = ListParser.parse(
+            BufferedReader(
+                StringReader(
+                    """
+                    ||popcash.net^
+                    @@||doubleclick.net^
+                    @@||ikea-ads.example^
+                    """.trimIndent()
+                )
+            ),
+            ListSources.ANNOY_FANBOY,
+            0L
+        ).compiled
+
+        assertTrue("an annoyances list must not add whole-domain exceptions", annoyances.exceptions.size == 0)
+
+        val engine = FilterEngine()
+        engine.swap(FilterSnapshot.Builder().addList(adList).addList(annoyances).build())
+        assertTrue("the ad block must survive the annoyance exception", engine.isBlocked("doubleclick.net"))
+        assertTrue("the ad block must survive the annoyance exception", engine.isBlocked("ikea-ads.example"))
+        assertTrue("the annoyance list still blocks its own domains", engine.isBlocked("popcash.net"))
+    }
+
 }

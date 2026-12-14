@@ -39,7 +39,7 @@ object ListParser {
                 if (first == '!' || first == '[' || first == '#') continue
                 val handled = when (source.format) {
                     ListSource.Format.HOSTS -> parseHostsLine(line, blocked)
-                    ListSource.Format.ADBLOCK -> parseAdblockLine(line, blocked, exceptions)
+                    ListSource.Format.ADBLOCK -> parseAdblockLine(line, blocked, exceptions, source.mayUnblockDomains)
                 }
                 if (handled) ruleCount++ else skipped++
             }
@@ -86,7 +86,8 @@ object ListParser {
     private fun parseAdblockLine(
         line: String,
         blocked: DomainSet.Builder,
-        exceptions: DomainSet.Builder
+        exceptions: DomainSet.Builder,
+        mayUnblockDomains: Boolean
     ): Boolean {
         if (line.contains("##") || line.contains("#@#") || line.contains("#?#")) return false
         val isException = line.startsWith("@@")
@@ -109,6 +110,9 @@ object ListParser {
             // "allow this whole domain" is exactly how a blocker quietly stops blocking
             // (EasyList has `@@||doubleclick.net/ddm/$image,domain=...`).
             if (hasOptions || hasPath) return false
+            // Lists that exist to reduce noise or filter content cannot cancel ad and tracker
+            // blocks: their exceptions are there to protect their own cosmetic rules.
+            if (!mayUnblockDomains) return false
             exceptions.add(host)
             return true
         }

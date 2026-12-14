@@ -25,6 +25,17 @@ data class ListSource(
     enum class Category { ADS, TRACKERS, ANNOYANCES, EXTENDED, ADULT }
 
     val updatable: Boolean get() = url != null
+
+    /**
+     * Whether a whole-domain `@@` rule from this list is allowed to cancel blocks from other lists.
+     *
+     * Only the ad and tracker families get that power. A list we add to reduce noise (annoyances)
+     * or to filter content (adult) must never be able to un-block a domain that an ad or tracker
+     * list blocks: its exceptions exist to stop its own cosmetic rules from breaking a site, and
+     * we do not run cosmetic rules at all.
+     */
+    val mayUnblockDomains: Boolean
+        get() = category == Category.ADS || category == Category.TRACKERS || category == Category.EXTENDED
 }
 
 object ListSources {
