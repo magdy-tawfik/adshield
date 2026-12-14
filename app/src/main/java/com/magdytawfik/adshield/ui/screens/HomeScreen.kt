@@ -53,7 +53,6 @@ import java.util.Locale
 fun HomeScreen(
     onOpenLists: () -> Unit,
     onOpenStats: () -> Unit,
-    onOpenBrowser: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settingsState.collectAsStateWithLifecycle()
@@ -268,22 +267,117 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.cardBorder)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                MetricBlock(
+                    value = weekBlocked.toString(),
+                    label = stringResource(R.string.home_week),
+                    modifier = Modifier.weight(1f)
+                )
+                MetricBlock(
+                    value = vpnState.queriesTotal.toString(),
+                    label = stringResource(R.string.home_queries),
+                    modifier = Modifier.weight(1f)
+                )
+                MetricBlock(
+                    value = listState.blockedDomains.compact(),
+                    label = stringResource(R.string.home_domains),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        ShieldCard(
+            title = stringResource(R.string.home_lists_title),
+            subtitle = stringResource(
+                R.string.home_lists_subtitle,
+                listState.loadedLists,
+                listState.blockedDomains.compact()
+            ),
+            trailing = {
+                if (listState.updating) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable { viewModel.refreshLists() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.action_refresh),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        ) {
+            KeyValueRow(
+                label = stringResource(R.string.home_last_update),
+                value = listState.lastUpdateMillis.formatDate()
+            )
+            KeyValueRow(
+                label = stringResource(R.string.home_rules),
+                value = listState.rules.compact()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.home_open_lists),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onOpenLists() }
+                    .padding(vertical = 6.dp),
+                textAlign = TextAlign.Start
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        ShieldCard(
+            title = stringResource(R.string.home_apps_title),
+            subtitle = stringResource(R.string.home_apps_subtitle)
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { onOpenBrowser() }
+                    .clickable { onOpenStats() }
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.home_browser_link),
+                        text = stringResource(R.string.home_apps_link),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.home_browser_link_sub),
+                        text = stringResource(R.string.home_apps_link_sub),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.muted
                     )

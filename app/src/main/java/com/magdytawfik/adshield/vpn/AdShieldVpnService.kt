@@ -105,14 +105,7 @@ class AdShieldVpnService : VpnService() {
     private fun applyUpstreamSettings() {
         val current = settings.current
         resolver.settings = UpstreamResolver.Settings(
-            mode = if (current.isDoh) UpstreamResolver.Mode.DOH else UpstreamResolver.Mode.PLAIN,
-            plainServer = current.customUpstream.takeIf { !current.isDoh && it.isNotBlank() } ?: "1.1.1.1",
-            customServer = current.customUpstream.takeIf { it.isNotBlank() },
-            dohUrl = if (current.isDoh && current.customUpstream.startsWith("http")) {
-                current.customUpstream
-            } else {
-                "https://cloudflare-dns.com/dns-query"
-            }
+            allowPlaintextFallback = current.allowPlainDns
         )
     }
 

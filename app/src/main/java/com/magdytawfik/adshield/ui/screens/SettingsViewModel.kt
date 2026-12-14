@@ -40,21 +40,10 @@ class SettingsViewModel @Inject constructor(
         ListRepository.scheduleUpdates(context, hours)
     }
 
-    fun setDoh(enabled: Boolean) = viewModelScope.launch {
-        settings.setUpstreamMode(if (enabled) AppSettings.UPSTREAM_DOH else AppSettings.UPSTREAM_PLAIN)
+    fun setAllowPlainDns(enabled: Boolean) = viewModelScope.launch {
+        settings.setAllowPlainDns(enabled)
         vpn.restart()
     }
-
-    fun setCustomUpstream(value: String) = viewModelScope.launch {
-        settings.setCustomUpstream(value.trim())
-        vpn.restart()
-    }
-
-    fun setBlockThirdPartyCookies(value: Boolean) =
-        viewModelScope.launch { settings.setBlockThirdPartyCookies(value) }
-
-    fun setBrowserDarkMode(value: Boolean) =
-        viewModelScope.launch { settings.setBrowserDarkMode(value) }
 
     /** Serialises settings plus the whitelist so a user can move them between installs. */
     fun exportJson(): String {
@@ -62,16 +51,13 @@ class SettingsViewModel @Inject constructor(
         val json = JSONObject()
         json.put("version", 1)
         json.put("themeMode", current.themeMode)
-        json.put("upstreamMode", current.upstreamMode)
-        json.put("customUpstream", current.customUpstream)
+        json.put("allowPlainDns", current.allowPlainDns)
         json.put("splitMode", current.splitMode)
         json.put("autoUpdateHours", current.autoUpdateHours)
         json.put("wifiOnly", current.wifiOnly)
         json.put("startOnBoot", current.startOnBoot)
         json.put("retentionDays", current.retentionDays)
         json.put("detailedLog", current.detailedLog)
-        json.put("blockThirdPartyCookies", current.blockThirdPartyCookies)
-        json.put("browserDarkMode", current.browserDarkMode)
         json.put("whitelist", JSONArray(current.whitelistDomains.toList()))
         json.put("splitPackages", JSONArray(current.splitPackages.toList()))
         json.put("enabledLists", JSONArray(current.enabledLists.ifEmpty { com.magdytawfik.adshield.lists.ListSources.defaultEnabledIds }.toList()))
@@ -83,16 +69,13 @@ class SettingsViewModel @Inject constructor(
             val ok = runCatching {
                 val json = JSONObject(text)
                 settings.setThemeMode(json.optString("themeMode", settings.current.themeMode))
-                settings.setUpstreamMode(json.optString("upstreamMode", settings.current.upstreamMode))
-                settings.setCustomUpstream(json.optString("customUpstream", ""))
+                settings.setAllowPlainDns(json.optBoolean("allowPlainDns", false))
                 settings.setSplitMode(json.optString("splitMode", settings.current.splitMode))
                 settings.setAutoUpdateHours(json.optInt("autoUpdateHours", 24))
                 settings.setWifiOnly(json.optBoolean("wifiOnly", false))
                 settings.setStartOnBoot(json.optBoolean("startOnBoot", true))
                 settings.setRetentionDays(json.optInt("retentionDays", 7))
                 settings.setDetailedLog(json.optBoolean("detailedLog", true))
-                settings.setBlockThirdPartyCookies(json.optBoolean("blockThirdPartyCookies", true))
-                settings.setBrowserDarkMode(json.optBoolean("browserDarkMode", true))
                 json.optJSONArray("whitelist")?.let { array ->
                     settings.setWhitelist(array.toStringSet())
                 }

@@ -1,18 +1,18 @@
 package com.magdytawfik.adshield.lists
 
 import com.magdytawfik.adshield.filter.CompiledList
-import com.magdytawfik.adshield.filter.CosmeticIndex
 import com.magdytawfik.adshield.filter.DomainSet
-import com.magdytawfik.adshield.filter.UrlRuleIndex
 import java.io.BufferedReader
 
 /**
  * Turns a hosts file or an adblock list into a [CompiledList].
  *
- * Domain rules become hashed domain sets, URL rules (`||host/path^`) go to the browser index, and
- * cosmetic rules (`##selector`) go to the cosmetic index. Everything else is counted and skipped.
- * The parser is deliberately strict about what it accepts, because a list that half-parses must
- * fail loudly rather than silently block less than the user expects.
+ * Only domain-level rules are used: `0.0.0.0 host`, a bare `host`, `*.host`, `||host^`, and a bare
+ * `@@||host^` exception. A block carrying `$options` still blocks its host, because DNS has no
+ * request context to narrow it with. A path-scoped block is dropped, and a scoped exception is
+ * never allowed to become a whole-domain exception -- that is how a blocker quietly stops
+ * blocking. The parser is strict on purpose: a list that half-parses must fail loudly rather than
+ * silently block less than the user expects.
  */
 object ListParser {
 
@@ -26,10 +26,8 @@ object ListParser {
         source: ListSource,
         updatedAtMillis: Long
     ): Result {
-        val blocked = DomainSet.Builder(260_000)
+        val blocked = DomainSet.Builder(300_000)
         val exceptions = DomainSet.Builder(4_000)
-        val cosmetic = CosmeticIndex.Builder()
-        val urlRules = UrlRuleIndex.Builder()
         var ruleCount = 0
         var skipped = 0
 
@@ -38,17 +36,10 @@ object ListParser {
                 val line = rawLine.trim()
                 if (line.isEmpty()) continue
                 val first = line[0]
-                if (first == '!') continue
-                if (first == '[') continue
-                if (first == '#') {
-                    if (line.startsWith("##") || line.startsWith("#@#")) {
-                        if (parseCosmetic(line, cosmetic)) ruleCount++
-                    }
-                    continue
-                }
+                if (first == '!' || first == '[' || first == '#') continue
                 val handled = when (source.format) {
                     ListSource.Format.HOSTS -> parseHostsLine(line, blocked)
-                    ListSource.Format.ADBLOCK -> parseAdblockLine(line, blocked, exceptions, cosmetic, urlRules)
+                    ListSource.Format.ADBLOCK -> parseAdblockLine(line, blocked, exceptions)
                 }
                 if (handled) ruleCount++ else skipped++
             }
@@ -59,8 +50,6 @@ object ListParser {
             displayName = source.nameAr,
             blocked = blocked.build(),
             exceptions = exceptions.build(),
-            cosmetic = cosmetic.build(),
-            urlRules = urlRules.build(),
             ruleCount = ruleCount,
             updatedAtMillis = updatedAtMillis
         )
@@ -68,7 +57,6 @@ object ListParser {
     }
 
     private fun parseHostsLine(line: String, blocked: DomainSet.Builder): Boolean {
-        if (line.startsWith("#")) return false
         val parts = line.split(' ', '\t')
         if (parts.size >= 2) {
             val address = parts[0]
@@ -87,7 +75,7 @@ object ListParser {
             }
             return added
         }
-        // Some lists are a bare domain per line.
+        // Some lists (oisd's wildcard files, for example) are one domain or *.domain per line.
         val candidate = parts[0]
         if (isInfrastructureName(candidate)) return false
         if (DomainSet.normalize(candidate) == null) return false
@@ -98,88 +86,40 @@ object ListParser {
     private fun parseAdblockLine(
         line: String,
         blocked: DomainSet.Builder,
-        exceptions: DomainSet.Builder,
-        cosmetic: CosmeticIndex.Builder,
-        urlRules: UrlRuleIndex.Builder
+        exceptions: DomainSet.Builder
     ): Boolean {
-        if (line.contains("##") || line.contains("#@#") || line.contains("#?#")) {
-            return parseCosmetic(line, cosmetic)
-        }
+        if (line.contains("##") || line.contains("#@#") || line.contains("#?#")) return false
         val isException = line.startsWith("@@")
         val body = if (isException) line.substring(2) else line
+        if (!body.startsWith("||")) return false
 
-        if (body.startsWith("||")) {
-            val withoutPrefix = body.substring(2)
-            val hostEnd = indexOfAny(withoutPrefix, '^', '/', '$', '|', '?')
-            val host = if (hostEnd < 0) withoutPrefix else withoutPrefix.substring(0, hostEnd)
-            if (host.isEmpty() || host.contains('*') || !host.contains('.')) return false
-            val rest = if (hostEnd < 0) "" else withoutPrefix.substring(hostEnd)
-            val hasOptions = rest.contains('$')
-            val hasPath = rest.isNotEmpty() && (rest[0] == '/' ||
-                (rest[0] == '^' && rest.length > 1 && rest[1] != '$'))
-            if (DomainSet.normalize(host) == null) return false
+        val withoutPrefix = body.substring(2)
+        val hostEnd = indexOfAny(withoutPrefix, '^', '/', '$', '|', '?')
+        val host = if (hostEnd < 0) withoutPrefix else withoutPrefix.substring(0, hostEnd)
+        if (host.isEmpty() || host.contains('*') || !host.contains('.')) return false
+        if (DomainSet.normalize(host) == null) return false
+        val rest = if (hostEnd < 0) "" else withoutPrefix.substring(hostEnd)
+        val hasOptions = rest.contains('$')
+        val hasPath = rest.isNotEmpty() && (rest[0] == '/' ||
+            (rest[0] == '^' && rest.length > 1 && rest[1] != '$'))
 
-            if (isException) {
-                // A blanket domain exception only comes from a bare `@@||host^`. Rules that carry a
-                // path or `$` options are scoped to a path, a request type or a source site, and
-                // treating those as "allow this whole domain" is exactly how an ad blocker quietly
-                // stops blocking (EasyList has `@@||doubleclick.net/ddm/$image,domain=...`).
-                if (hasOptions) return false
-                if (hasPath) {
-                    val path = rest.trimStart('^').substringBefore('$').trimStart('/').substringBefore('^')
-                    if (path.length >= 3) {
-                        urlRules.add(host, path, true)
-                        return true
-                    }
-                    return false
-                }
-                exceptions.add(host)
-                return true
-            }
-
-            if (hasPath) {
-                val path = rest.trimStart('^').substringBefore('$')
-                if (path.isNotEmpty() && path.length >= 3) {
-                    urlRules.add(host, path.trimStart('/').substringBefore('^'), false)
-                    return true
-                }
-            }
-            blocked.add(host)
+        if (isException) {
+            // A blanket exception only comes from a bare `@@||host^`. Anything with a path or
+            // `$` options is scoped to a path, a request type or a source site, and treating it as
+            // "allow this whole domain" is exactly how a blocker quietly stops blocking
+            // (EasyList has `@@||doubleclick.net/ddm/$image,domain=...`).
+            if (hasOptions || hasPath) return false
+            exceptions.add(host)
             return true
         }
 
-        if (body.startsWith("|http://") || body.startsWith("|https://")) {
-            if (isException) return false
-            val url = body.substring(1)
-            val schemeEnd = url.indexOf("://")
-            val hostStart = schemeEnd + 3
-            val hostEnd = indexOfAny(url, '/', '^', '|', from = hostStart)
-            if (hostStart >= url.length) return false
-            val host = if (hostEnd < 0) url.substring(hostStart) else url.substring(hostStart, hostEnd)
-            if (host.isEmpty() || host.contains('*') || !host.contains('.')) return false
-            urlRules.add(host, "", false)
-            return true
-        }
-
-        // Anything else (regex, plain paths, element hiding with #?#) is not usable here.
-        return false
-    }
-
-    private fun parseCosmetic(line: String, cosmetic: CosmeticIndex.Builder): Boolean {
-        val markerIndex = line.indexOf("##")
-        if (markerIndex < 0) return false
-        if (markerIndex > 0 && line[markerIndex - 1] == '#') return false // #@# exceptions
-        val domainPart = line.substring(0, markerIndex)
-        val selector = line.substring(markerIndex + 2).trim()
-        if (selector.isEmpty()) return false
-        if (selector.startsWith("^") || selector.contains("{") || selector.startsWith("+js")) return false
-        val domains = if (domainPart.isEmpty()) {
-            emptyList()
-        } else {
-            domainPart.split(',').map { it.trim().removePrefix("~") }.filter { it.isNotEmpty() }
-        }
-        if (domainPart.isNotEmpty() && domains.isEmpty()) return false
-        cosmetic.add(domains, selector)
+        // A path-scoped block says nothing about the whole domain, so it is dropped.
+        if (hasPath) return false
+        // A `$third-party` or type-scoped block still names a domain that only serves ads, and DNS
+        // has no request context to narrow it with. Blocking the host is what every DNS blocker
+        // does, and skipping these rules would lose real coverage: AdGuard's mobile ad-server
+        // section is written almost entirely this way.
+        blocked.add(host)
         return true
     }
 
@@ -188,12 +128,12 @@ object ListParser {
         return normalized in setOf(
             "localhost", "localhost.localdomain", "local", "broadcasthost",
             "ip6-localhost", "ip6-loopback", "ip6-allnodes", "ip6-allrouters",
-            "0.0.0.0", "::1", "::"
+            "ip6-localnet", "ip6-mcastprefix", "0.0.0.0", "::1", "::"
         )
     }
 
-    private fun indexOfAny(value: String, vararg chars: Char, from: Int = 0): Int {
-        var i = from
+    private fun indexOfAny(value: String, vararg chars: Char): Int {
+        var i = 0
         while (i < value.length) {
             if (value[i] in chars) return i
             i++

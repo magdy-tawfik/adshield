@@ -27,7 +27,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.magdytawfik.adshield.R
-import com.magdytawfik.adshield.browser.BrowserScreen
 import com.magdytawfik.adshield.ui.screens.AboutScreen
 import com.magdytawfik.adshield.ui.screens.HomeScreen
 import com.magdytawfik.adshield.ui.screens.ListsScreen
@@ -42,7 +41,6 @@ object Routes {
     const val HOME = "home"
     const val LISTS = "lists"
     const val STATS = "stats"
-    const val BROWSER = "browser"
     const val SETTINGS = "settings"
     const val WHITELIST = "whitelist"
     const val ABOUT = "about"
@@ -60,7 +58,6 @@ private val tabs = listOf(
     Tab(Routes.HOME, R.string.tab_home, Icons.Filled.Home, tag = "nav_home"),
     Tab(Routes.LISTS, R.string.tab_lists, Icons.Filled.List, tag = "nav_lists"),
     Tab(Routes.STATS, R.string.tab_stats, iconRes = R.drawable.ic_stats, tag = "nav_stats"),
-    Tab(Routes.BROWSER, R.string.tab_browser, iconRes = R.drawable.ic_globe, tag = "nav_browser"),
     Tab(Routes.SETTINGS, R.string.tab_settings, Icons.Filled.Settings, tag = "nav_settings")
 )
 
@@ -136,8 +133,7 @@ fun AdShieldApp(
             composable(Routes.HOME) {
                 HomeScreen(
                     onOpenLists = { navController.navigate(Routes.LISTS) },
-                    onOpenStats = { navController.navigate(Routes.STATS) },
-                    onOpenBrowser = { navController.navigate(Routes.BROWSER) }
+                    onOpenStats = { navController.navigate(Routes.STATS) }
                 )
             }
             composable(Routes.LISTS) {
@@ -145,9 +141,6 @@ fun AdShieldApp(
             }
             composable(Routes.STATS) {
                 StatsScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Routes.BROWSER) {
-                BrowserScreen()
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(

@@ -76,6 +76,20 @@ class ListRepository(
         }
     }
 
+    /**
+     * Downloads the enabled lists that have never been fetched (the big ones ship enabled but
+     * unbundled, so the first run has to pull them once). Callers fire this without awaiting it:
+     * blocking the first paint on a 250k-domain download would be worse than a few seconds of
+     * narrower coverage.
+     */
+    suspend fun refreshMissing(): Boolean = withContext(Dispatchers.IO) {
+        val enabled = settings.current.enabledLists.ifEmpty { ListSources.defaultEnabledIds }
+        val missing = ListSources.all.filter { it.id in enabled && it.updatable && !hasLocalList(it.id) }
+        if (missing.isEmpty()) return@withContext false
+        refreshAll(force = false)
+        true
+    }
+
     /** Downloads every enabled list that has a URL, then rebuilds and swaps the snapshot. */
     suspend fun refreshAll(force: Boolean = false): UpdateOutcome = withContext(Dispatchers.IO) {
         mutex.withLock {
@@ -109,7 +123,40 @@ class ListRepository(
         mutex.withLock { rebuildSnapshotLocked() }
     }
 
+    /** True when this list already has usable text on disk (bundled or downloaded before). */
+    fun hasLocalList(id: String): Boolean {
+        val source = ListSources.byId(id) ?: return false
+        val file = File(listsDir, fileNameFor(source))
+        return file.exists() && file.length() >= MIN_LIST_BYTES
+    }
+
+    /**
+     * Downloads one list and rebuilds the snapshot. Used the moment the user switches on a big
+     * list that was never downloaded, so the toggle does something visible instead of waiting for
+     * the next scheduled update.
+     */
+    suspend fun refreshList(id: String): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val source = ListSources.byId(id) ?: return@withLock false
+            if (!source.updatable) return@withLock false
+            _state.value = _state.value.copy(updating = true, lastError = null)
+            val result = download(source, force = true)
+            _state.value = _state.value.copy(updating = false)
+            if (result == DownloadResult.UPDATED) {
+                rebuildSnapshotLocked()
+                settings.setLastUpdate(System.currentTimeMillis())
+                true
+            } else {
+                if (result == DownloadResult.FAILED) {
+                    _state.value = _state.value.copy(lastError = "تعذر تحميل ${source.nameAr}")
+                }
+                false
+            }
+        }
+    }
+
     private suspend fun rebuildSnapshotLocked() {
+        val startedAt = System.currentTimeMillis()
         val enabled = settings.current.enabledLists.ifEmpty { ListSources.defaultEnabledIds }
         val compiled = ArrayList<CompiledList>(enabled.size)
         for (source in ListSources.all) {
@@ -127,6 +174,12 @@ class ListRepository(
         val builder = FilterSnapshot.Builder()
         for (list in compiled) builder.addList(list)
         val snapshot = builder.build()
+        val elapsed = System.currentTimeMillis() - startedAt
+        android.util.Log.i(
+            "AdShield",
+            "compiled ${compiled.size} lists, ${snapshot.blockedDomainCount} domains, " +
+                "${snapshot.ruleCount} rules in ${elapsed}ms"
+        )
         engine.swap(snapshot)
         engine.setUserWhitelist(settings.current.whitelistDomains)
         _state.value = ListState(
@@ -238,7 +291,7 @@ class ListRepository(
     companion object {
         private const val MIN_LIST_BYTES = 256L
         private const val MIN_DOMAINS_PER_LIST = 50
-        private const val USER_AGENT = "AdShield/1.0 (Android)"
+        private const val USER_AGENT = "AdShield/1.1 (Android)"
 
         fun scheduleUpdates(context: Context, hours: Int) {
             val workManager = androidx.work.WorkManager.getInstance(context)

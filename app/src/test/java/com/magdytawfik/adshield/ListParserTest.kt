@@ -73,8 +73,6 @@ class ListParserTest {
         assertTrue(engine.isBlocked("api.applovin.com"))
         assertFalse(engine.isBlocked("safe.doubleclick.net"))
         assertEquals(2, list.domainCount)
-        assertTrue(engine.cosmeticCss("news.example.com").contains(".ad-slot"))
-        assertTrue(engine.cosmeticCss("example.com").contains(".sponsored"))
     }
 
     @Test

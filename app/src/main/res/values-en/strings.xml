@@ -24,8 +24,6 @@
     <string name="home_apps_subtitle">Blocking happens at the device level, so mobile ad networks like AdMob, Unity and AppLovin are stopped before they connect.</string>
     <string name="home_apps_link">Which app leaks ads</string>
     <string name="home_apps_link_sub">See every app and how many ads were blocked in it</string>
-    <string name="home_browser_link">AdShield browser</string>
-    <string name="home_browser_link_sub">Browse without ads or page clutter</string>
     <string name="home_footer">Everything runs on your device. No server, no account, no tracking.</string>
 
     <string name="lists_title">Lists</string>
@@ -50,8 +48,6 @@
     <string name="stats_unknown_app">Unknown app</string>
     <string name="stats_clear">Clear all statistics</string>
 
-    <string name="browser_address_hint">Search or type an address</string>
-    <string name="browser_blocked_page">%1$d blocked on this page</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_theme">Appearance</string>
@@ -61,7 +57,10 @@
     <string name="settings_upstream">DNS server</string>
     <string name="settings_upstream_sub">Allowed queries leave from here. Blocked ones never leave the device.</string>
     <string name="settings_doh">Encrypted DNS (DoH)</string>
-    <string name="settings_doh_sub">Cloudflare over HTTPS, best on mobile networks</string>
+    <string name="settings_doh_sub">Every DNS query leaves over HTTPS to Cloudflare, with Google as an encrypted backup. No automatic downgrade.</string>
+    <string name="settings_always_on">Always on</string>
+    <string name="settings_plain_fallback">Allow unencrypted DNS if encrypted fails</string>
+    <string name="settings_plain_fallback_sub">Not recommended: queries become readable on the network</string>
     <string name="settings_custom_upstream">Custom server</string>
     <string name="settings_custom_upstream_sub">Off — the default server stays</string>
     <string name="settings_per_app">Per app</string>
@@ -79,10 +78,6 @@
     <string name="settings_day_1">1 day</string>
     <string name="settings_day_7">7 days</string>
     <string name="settings_day_30">30 days</string>
-    <string name="settings_cookies">Block third-party cookies</string>
-    <string name="settings_cookies_sub">Inside the AdShield browser</string>
-    <string name="settings_browser_dark">Browser dark mode</string>
-    <string name="settings_browser_dark_sub">Darkens pages that have no dark theme</string>
     <string name="settings_backup">Settings backup</string>
     <string name="settings_export">Export</string>
     <string name="settings_import">Import</string>
@@ -129,14 +124,14 @@
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (build %2$d)</string>
     <string name="about_limits_title">Protection limits</string>
-    <string name="about_limit_1">DNS-level blocking cannot remove ads served from a site\'s own domain.</string>
-    <string name="about_limit_2">Apps that use their own DNS (built-in DoH/DoT) bypass the filter.</string>
-    <string name="about_limit_3">In-app ads are blocked when the app uses a known ad network. An app serving ads from its own servers is unaffected.</string>
-    <string name="about_limit_4">No TLS interception and no certificates are installed.</string>
+    <string name="about_limit_1">DNS-level blocking does not remove ads served from the site\'s own domain.</string>
+    <string name="about_limit_2">Apps that use their own DNS server (DoH/DoT inside the app) bypass the filter.</string>
+    <string name="about_limit_3">In-app ads are blocked when they come from known ad networks. An app that serves its own ads is not affected.</string>
+    <string name="about_limit_4">This app filters DNS only: it does not proxy or encrypt general internet traffic. DNS queries are the part that leaves encrypted (DoH).</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_body">No data collection. Statistics and the log live in a local database you can clear at any time. The app contacts nothing except your chosen DNS server and the blocklist sources.</string>
+    <string name="about_privacy_body">No data collection. Stats and logs live in an encrypted database on your device (SQLCipher), settings are encrypted with a key inside the Android keystore, and you can clear them at any time. The app talks to no server except the encrypted DNS resolver and list downloads.</string>
     <string name="about_lists_title">List sources</string>
-    <string name="about_lists_body">AdGuard DNS filter · StevenBlack hosts · EasyList · EasyPrivacy · AdGuard mobile ad servers, plus a bundled mobile ad-SDK list. All free and open, under their original licences (GPL-3.0 / CC BY-SA).</string>
+    <string name="about_lists_body">AdGuard DNS filter, StevenBlack hosts, EasyList, EasyPrivacy, AdGuard mobile ad servers, Peter Lowe, ShadowWhisperer, HaGeZi Multi PRO++, oisd, 1Hosts, HaGeZi NSFW, plus a bundled list of mobile ad SDKs. All open and free, under their original licences (GPL-3.0 / CC BY-SA / MIT).</string>
     <string name="about_fonts_title">Fonts</string>
     <string name="about_fonts_body">IBM Plex Sans Arabic, licensed under the SIL Open Font License 1.1.</string>
 
@@ -152,6 +147,17 @@
     <string name="tab_home">Home</string>
     <string name="tab_lists">Lists</string>
     <string name="tab_stats">Stats</string>
-    <string name="tab_browser">Browser</string>
     <string name="tab_settings">Settings</string>
+
+    <string name="lists_section_ads">Ad lists</string>
+    <string name="lists_section_trackers">Trackers</string>
+    <string name="lists_section_trackers_sub">Tracking and analytics domains, blocked for every app on the device, not just pages</string>
+    <string name="lists_section_ads_sub">Bundled and on from the first launch</string>
+    <string name="lists_section_extended">Extended lists</string>
+    <string name="lists_section_extended_sub">Bigger and stronger; downloaded the first time you switch them on</string>
+    <string name="lists_section_adult">Adult content blocking</string>
+    <string name="lists_section_adult_sub">A separate list you can switch off at any time</string>
+    <string name="lists_downloading">Downloading…</string>
+    <string name="lists_waiting_download">Waiting to download</string>
+    <string name="lists_not_downloaded">Not downloaded</string>
 </resources>

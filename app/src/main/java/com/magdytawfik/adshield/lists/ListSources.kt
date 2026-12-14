@@ -16,9 +16,13 @@ data class ListSource(
     val format: Format,
     val enabledByDefault: Boolean,
     val bundledAsset: String?,
-    val mobileFocused: Boolean = false
+    val mobileFocused: Boolean = false,
+    val category: Category = Category.ADS
 ) {
     enum class Format { HOSTS, ADBLOCK }
+
+    /** Ads, trackers, the bigger opt-in lists and adult content are kept apart in the UI. */
+    enum class Category { ADS, TRACKERS, EXTENDED, ADULT }
 
     val updatable: Boolean get() = url != null
 }
@@ -55,6 +59,10 @@ object ListSources {
         bundledAsset = "easylist.txt"
     )
 
+    /**
+     * Trackers. These are the domains analytics, fingerprinting and cross-site tracking run on,
+     * so they matter for apps as much as for pages -- the tunnel sinkholes them for every app.
+     */
     val EASYPRIVACY = ListSource(
         id = "easyprivacy",
         nameAr = "EasyPrivacy",
@@ -62,7 +70,30 @@ object ListSources {
         url = "https://easylist.to/easylist/easyprivacy.txt",
         format = ListSource.Format.ADBLOCK,
         enabledByDefault = true,
-        bundledAsset = "easyprivacy.txt"
+        bundledAsset = "easyprivacy.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
+    val PETER_LOWE = ListSource(
+        id = "peter_lowe",
+        nameAr = "Peter Lowe's",
+        nameEn = "Peter Lowe's blocklist (ads and trackers)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_3.txt",
+        format = ListSource.Format.HOSTS,
+        enabledByDefault = true,
+        bundledAsset = "peterlowe.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
+    val SHADOWWHISPERER = ListSource(
+        id = "shadowwhisperer",
+        nameAr = "تتبع وأدوات تحليل",
+        nameEn = "ShadowWhisperer tracking list (analytics, metrics, location)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_69.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "shadowwhisperer.txt",
+        category = ListSource.Category.TRACKERS
     )
 
     val ADGUARD_MOBILE = ListSource(
@@ -87,8 +118,65 @@ object ListSources {
         mobileFocused = true
     )
 
+    /**
+     * The big lists. They are not bundled: together they are tens of megabytes, and a user who
+     * never turns them on should not pay for them in APK size or startup time. Enabling one
+     * downloads it immediately.
+     */
+    val HAGEZI_PRO_PLUS = ListSource(
+        id = "hagezi_pro_plus",
+        nameAr = "HaGeZi Multi PRO++",
+        nameEn = "HaGeZi's Multi PRO++ (aggressive)",
+        url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = null,
+        category = ListSource.Category.EXTENDED
+    )
+
+    val OISD_BIG = ListSource(
+        id = "oisd_big",
+        nameAr = "oisd big",
+        nameEn = "oisd big (block, don't break)",
+        url = "https://big.oisd.nl/domainswild",
+        format = ListSource.Format.HOSTS,
+        enabledByDefault = true,
+        bundledAsset = null,
+        category = ListSource.Category.EXTENDED
+    )
+
+    val ONEHOSTS_XTRA = ListSource(
+        id = "onehosts_xtra",
+        nameAr = "1Hosts Xtra (عدوانية)",
+        nameEn = "1Hosts Xtra (aggressive, 1.1M rules)",
+        url = "https://raw.githubusercontent.com/badmojr/1Hosts/master/Xtra/hosts.txt",
+        format = ListSource.Format.HOSTS,
+        enabledByDefault = false,
+        bundledAsset = null,
+        category = ListSource.Category.EXTENDED
+    )
+
+    /**
+     * Adult content, kept as its own switch. HaGeZi's NSFW list is the same maintainer and the same
+     * publishing cadence as the ad lists, 106,431 domains, and it is bigger than the porn-only
+     * hosts file it replaces.
+     */
+    val ADULT = ListSource(
+        id = "adult",
+        nameAr = "حجب المحتوى للبالغين",
+        nameEn = "Adult content (HaGeZi NSFW)",
+        url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/nsfw.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "adult.txt",
+        category = ListSource.Category.ADULT
+    )
+
     val all: List<ListSource> = listOf(
-        ADGUARD_DNS, STEVEN_BLACK, EASYLIST, EASYPRIVACY, ADGUARD_MOBILE, MOBILE_SDK
+        ADGUARD_DNS, STEVEN_BLACK, EASYLIST, ADGUARD_MOBILE, MOBILE_SDK,
+        EASYPRIVACY, PETER_LOWE, SHADOWWHISPERER,
+        HAGEZI_PRO_PLUS, OISD_BIG, ONEHOSTS_XTRA,
+        ADULT
     )
 
     val defaultEnabledIds: Set<String> = all.filter { it.enabledByDefault }.map { it.id }.toSet()

@@ -232,16 +232,12 @@ class ScreenshotTest {
         Thread.sleep(1200)
         shot("06-stats")
 
-        clickBottomNav("المتصفح", "Browser")
-        Thread.sleep(2500)
-        shot("07-browser")
-
         clickBottomNav("الإعدادات", "Settings")
         Thread.sleep(1000)
-        shot("08-settings")
+        shot("07-settings")
 
         clickBottomNav("الرئيسية", "Home")
         Thread.sleep(1000)
-        shot("09-home-after")
+        shot("08-home-after")
     }
 }

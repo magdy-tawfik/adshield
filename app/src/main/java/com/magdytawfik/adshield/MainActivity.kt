@@ -34,7 +34,12 @@ class RootViewModel @Inject constructor(
     init {
         // Build the first snapshot in the background: the UI is usable immediately and the engine
         // swaps in the compiled lists as soon as they are ready.
-        viewModelScope.launch { lists.initialize() }
+        viewModelScope.launch {
+            lists.initialize()
+            // First run: the big lists are enabled but not bundled, so pull them once in the
+            // background. Blocking here would leave the app on a blank screen for a minute.
+            lists.refreshMissing()
+        }
     }
 
     fun completeOnboarding() {

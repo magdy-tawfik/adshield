@@ -178,3 +178,8 @@
 0.0.0.0 cdn.taboola.com
 0.0.0.0 outbrain.com
 0.0.0.0 widget.outbrain.com
+
+# --- Huawei Ads (HMS) ---
+0.0.0.0 ads.huawei.com
+0.0.0.0 ppsc.huawei.com
+0.0.0.0 h5hosting-dre.hispace.dbankcloud.com

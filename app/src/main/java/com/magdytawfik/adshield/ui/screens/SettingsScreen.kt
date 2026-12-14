@@ -116,19 +116,30 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_upstream),
             subtitle = stringResource(R.string.settings_upstream_sub)
         ) {
-            ToggleRow(
-                title = stringResource(R.string.settings_doh),
-                subtitle = stringResource(R.string.settings_doh_sub),
-                checked = settings.isDoh,
-                onCheckedChange = { viewModel.setDoh(it) }
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_custom_upstream),
-                subtitle = settings.customUpstream.ifBlank { stringResource(R.string.settings_custom_upstream_sub) },
-                checked = settings.customUpstream.isNotBlank(),
-                onCheckedChange = { enabled ->
-                    viewModel.setCustomUpstream(if (enabled) "1.1.1.1" else "")
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_doh),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_doh_sub),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.muted
+                    )
                 }
+                Text(
+                    text = stringResource(R.string.settings_always_on),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            ToggleRow(
+                title = stringResource(R.string.settings_plain_fallback),
+                subtitle = stringResource(R.string.settings_plain_fallback_sub),
+                checked = settings.allowPlainDns,
+                onCheckedChange = { viewModel.setAllowPlainDns(it) }
             )
         }
 
@@ -205,18 +216,6 @@ fun SettingsScreen(
                 ),
                 selected = settings.retentionDays,
                 onSelect = { viewModel.setRetention(it) }
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_cookies),
-                subtitle = stringResource(R.string.settings_cookies_sub),
-                checked = settings.blockThirdPartyCookies,
-                onCheckedChange = { viewModel.setBlockThirdPartyCookies(it) }
-            )
-            ToggleRow(
-                title = stringResource(R.string.settings_browser_dark),
-                subtitle = stringResource(R.string.settings_browser_dark_sub),
-                checked = settings.browserDarkMode,
-                onCheckedChange = { viewModel.setBrowserDarkMode(it) }
             )
         }
 

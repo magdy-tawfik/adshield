@@ -5,10 +5,10 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * The single read path for every blocking decision in the app.
  *
- * The VPN thread asks [isBlocked] for every DNS query and the WebView client asks it for every
- * subresource, so this object is deliberately allocation-free on the hot path: one atomic read,
- * one whitelist check and one hash-set lookup. Updates arrive as whole [FilterSnapshot] objects
- * through [swap], which means a list update can never expose a partially built index.
+ * The VPN thread asks [isBlocked] for every DNS query, so this object is deliberately
+ * allocation-light on the hot path: one atomic read, one whitelist check and one hash-set lookup.
+ * Updates arrive as whole [FilterSnapshot] objects through [swap], which means a list update can
+ * never expose a partially built index.
  */
 class FilterEngine {
 
@@ -30,17 +30,6 @@ class FilterEngine {
     fun isBlocked(host: String): Boolean {
         val normalized = normalizeHost(host) ?: return false
         return snapshotRef.get().isBlocked(normalized, userWhitelistRef.get())
-    }
-
-    fun shouldBlockUrl(url: String): Boolean {
-        val host = hostOf(url) ?: return false
-        if (isBlocked(host)) return true
-        return snapshotRef.get().shouldBlockUrl(host, url)
-    }
-
-    fun cosmeticCss(host: String): String {
-        val normalized = normalizeHost(host) ?: return ""
-        return snapshotRef.get().cosmeticCss(normalized)
     }
 
     fun stats(): EngineStats {
@@ -65,30 +54,9 @@ class FilterEngine {
         fun normalizeHost(raw: String): String? {
             var value = raw.trim().lowercase()
             if (value.isEmpty()) return null
-            if (value.startsWith("http://") || value.startsWith("https://")) {
-                value = hostOf(value) ?: return null
-            }
             value = value.trimEnd('.')
             if (value.isEmpty() || value.length > 253) return null
             return value
-        }
-
-        fun hostOf(url: String): String? {
-            val schemeEnd = url.indexOf("://")
-            val start = if (schemeEnd >= 0) schemeEnd + 3 else 0
-            if (start >= url.length) return null
-            var end = url.length
-            for (i in start until url.length) {
-                val c = url[i]
-                if (c == '/' || c == '?' || c == '#' || c == ':') {
-                    end = i
-                    break
-                }
-            }
-            if (end <= start) return null
-            val host = url.substring(start, end).trimEnd('.').lowercase()
-            if (host.isEmpty() || !host.contains('.') && host != "localhost") return null
-            return host
         }
     }
 }

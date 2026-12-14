@@ -14,8 +14,8 @@ android {
         applicationId = "com.magdytawfik.adshield"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         resourceConfigurations += listOf("ar", "en")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -71,11 +71,8 @@ android {
         }
     }
 
-    // Blocklists are parsed once and kept in memory; storing them uncompressed keeps first-run
-    // load cheap on low-end phones.
-    androidResources {
-        noCompress += listOf("txt")
-    }
+    // Blocklists stay compressed in the APK: together they are ~20 MB of text and they gzip to a
+    // fraction of that, which matters for the download. They are unpacked once on first run.
 
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -114,9 +111,10 @@ dependencies {
     ksp("androidx.room:room-compiler:2.7.2")
 
     implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation("net.zetetic:sqlcipher-android:4.6.1")
+    implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("androidx.webkit:webkit:1.12.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

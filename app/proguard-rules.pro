@@ -22,3 +22,7 @@
 -keep class com.magdytawfik.adshield.vpn.BootReceiver { *; }
 
 # WebView JS bridge is not used; nothing else needs reflection.
+
+# SQLCipher reaches its native bridge through JNI.
+-keep class net.zetetic.database.** { *; }
+-keep class net.zetetic.** { *; }

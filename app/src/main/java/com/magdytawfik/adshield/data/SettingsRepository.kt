@@ -9,7 +9,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.core.DataStoreFactory
+import com.magdytawfik.adshield.data.crypto.EncryptedPreferencesSerializer
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +23,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "adshield_settings")
+/**
+ * Settings live in one encrypted blob: the preferences file is AES-GCM ciphertext under a key that
+ * stays inside the Android keystore, so nothing readable lands on disk.
+ */
+private val encryptedStore: DataStore<Preferences> by lazy {
+    DataStoreFactory.create(
+        serializer = EncryptedPreferencesSerializer(),
+        corruptionHandler = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() },
+        produceFile = { File(appContext!!.filesDir, "adshield-settings.enc") }
+    )
+}
+
+private var appContext: Context? = null
 
 /**
  * Single source of truth for settings. Exposes a hot [StateFlow] for the UI and a plain
@@ -27,12 +43,25 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
  */
 class SettingsRepository(private val context: Context, scope: CoroutineScope) {
 
+    private val dataStore: DataStore<Preferences>
+        get() {
+            if (appContext == null) {
+                val app = context.applicationContext
+                appContext = app
+                // v1.0.0 stored settings as plaintext preferences; that file is unreadable here
+                // and must not stay readable on disk.
+                runCatching {
+                    File(app.filesDir, "datastore/adshield_settings.preferences_pb").delete()
+                }
+            }
+            return encryptedStore
+        }
+
     private object Keys {
         val protectionEnabled = booleanPreferencesKey("protection_enabled")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val themeMode = stringPreferencesKey("theme_mode")
-        val upstreamMode = stringPreferencesKey("upstream_mode")
-        val customUpstream = stringPreferencesKey("custom_upstream")
+        val allowPlainDns = booleanPreferencesKey("allow_plain_dns")
         val splitMode = stringPreferencesKey("split_mode")
         val splitPackages = stringSetPreferencesKey("split_packages")
         val enabledLists = stringSetPreferencesKey("enabled_lists")
@@ -43,17 +72,14 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val detailedLog = booleanPreferencesKey("detailed_log")
         val whitelistDomains = stringSetPreferencesKey("whitelist_domains")
         val lastUpdateMillis = longPreferencesKey("last_update_millis")
-        val blockThirdPartyCookies = booleanPreferencesKey("block_third_party_cookies")
-        val browserDarkMode = booleanPreferencesKey("browser_dark_mode")
     }
 
-    val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+    val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             protectionEnabled = prefs[Keys.protectionEnabled] ?: false,
             onboardingDone = prefs[Keys.onboardingDone] ?: false,
             themeMode = prefs[Keys.themeMode] ?: AppSettings.THEME_SYSTEM,
-            upstreamMode = prefs[Keys.upstreamMode] ?: AppSettings.UPSTREAM_DOH,
-            customUpstream = prefs[Keys.customUpstream] ?: "",
+            allowPlainDns = prefs[Keys.allowPlainDns] ?: false,
             splitMode = prefs[Keys.splitMode] ?: AppSettings.SPLIT_ALL_EXCEPT,
             splitPackages = prefs[Keys.splitPackages] ?: emptySet(),
             enabledLists = prefs[Keys.enabledLists] ?: emptySet(),
@@ -64,8 +90,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             detailedLog = prefs[Keys.detailedLog] ?: true,
             whitelistDomains = prefs[Keys.whitelistDomains] ?: emptySet(),
             lastUpdateMillis = prefs[Keys.lastUpdateMillis] ?: 0L,
-            blockThirdPartyCookies = prefs[Keys.blockThirdPartyCookies] ?: true,
-            browserDarkMode = prefs[Keys.browserDarkMode] ?: true
         )
     }
 
@@ -92,9 +116,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
 
     suspend fun setThemeMode(mode: String) = put { it[Keys.themeMode] = mode }
 
-    suspend fun setUpstreamMode(mode: String) = put { it[Keys.upstreamMode] = mode }
-
-    suspend fun setCustomUpstream(value: String) = put { it[Keys.customUpstream] = value }
+    suspend fun setAllowPlainDns(value: Boolean) = put { it[Keys.allowPlainDns] = value }
 
     suspend fun setSplitMode(mode: String) = put { it[Keys.splitMode] = mode }
 
@@ -116,12 +138,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
 
     suspend fun setLastUpdate(millis: Long) = put { it[Keys.lastUpdateMillis] = millis }
 
-    suspend fun setBlockThirdPartyCookies(value: Boolean) = put { it[Keys.blockThirdPartyCookies] = value }
-
-    suspend fun setBrowserDarkMode(value: Boolean) = put { it[Keys.browserDarkMode] = value }
-
     private suspend fun put(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             block(prefs)
             // Keep the hot snapshot in step immediately, so the service sees a change before
             // the flow collector runs.
@@ -133,8 +151,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         protectionEnabled = this[Keys.protectionEnabled] ?: current.protectionEnabled,
         onboardingDone = this[Keys.onboardingDone] ?: current.onboardingDone,
         themeMode = this[Keys.themeMode] ?: current.themeMode,
-        upstreamMode = this[Keys.upstreamMode] ?: current.upstreamMode,
-        customUpstream = this[Keys.customUpstream] ?: current.customUpstream,
+        allowPlainDns = this[Keys.allowPlainDns] ?: current.allowPlainDns,
         splitMode = this[Keys.splitMode] ?: current.splitMode,
         splitPackages = this[Keys.splitPackages] ?: current.splitPackages,
         enabledLists = this[Keys.enabledLists] ?: current.enabledLists,
@@ -145,7 +162,5 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         detailedLog = this[Keys.detailedLog] ?: current.detailedLog,
         whitelistDomains = this[Keys.whitelistDomains] ?: current.whitelistDomains,
         lastUpdateMillis = this[Keys.lastUpdateMillis] ?: current.lastUpdateMillis,
-        blockThirdPartyCookies = this[Keys.blockThirdPartyCookies] ?: current.blockThirdPartyCookies,
-        browserDarkMode = this[Keys.browserDarkMode] ?: current.browserDarkMode
     )
 }

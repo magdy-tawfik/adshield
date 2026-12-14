@@ -5,8 +5,7 @@ data class AppSettings(
     val protectionEnabled: Boolean = false,
     val onboardingDone: Boolean = false,
     val themeMode: String = THEME_SYSTEM,
-    val upstreamMode: String = UPSTREAM_DOH,
-    val customUpstream: String = "",
+    val allowPlainDns: Boolean = false,
     val splitMode: String = SPLIT_ALL_EXCEPT,
     val splitPackages: Set<String> = emptySet(),
     val enabledLists: Set<String> = emptySet(),
@@ -16,19 +15,12 @@ data class AppSettings(
     val retentionDays: Int = 7,
     val detailedLog: Boolean = true,
     val whitelistDomains: Set<String> = emptySet(),
-    val lastUpdateMillis: Long = 0L,
-    val blockThirdPartyCookies: Boolean = true,
-    val browserDarkMode: Boolean = true
+    val lastUpdateMillis: Long = 0L
 ) {
-    val isDoh: Boolean get() = upstreamMode == UPSTREAM_DOH
-
     companion object {
         const val THEME_SYSTEM = "system"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
-
-        const val UPSTREAM_DOH = "doh"
-        const val UPSTREAM_PLAIN = "plain"
 
         const val SPLIT_ALL_EXCEPT = "all_except"
         const val SPLIT_ONLY = "only"

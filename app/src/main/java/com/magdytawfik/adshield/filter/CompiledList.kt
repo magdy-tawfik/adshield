@@ -9,8 +9,6 @@ class CompiledList(
     val displayName: String,
     val blocked: DomainSet,
     val exceptions: DomainSet,
-    val cosmetic: CosmeticIndex,
-    val urlRules: UrlRuleIndex,
     val ruleCount: Int,
     val updatedAtMillis: Long
 ) {

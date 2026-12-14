@@ -1,5 +1,7 @@
 package com.magdytawfik.adshield.vpn
 
+import android.util.LruCache
+import okhttp3.ConnectionSpec
 import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -11,34 +13,34 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
-import android.util.LruCache
 
 /**
  * Resolves the queries the filter lets through.
  *
- * Two transports: DNS over HTTPS (RFC 8484, POST with a wire-format body) as the default, and
- * plain UDP DNS as an alternative or fallback. Both sockets are opened through [protectSocket]
- * so the resolver's own traffic never loops back into the tun.
+ * Encrypted only. Every query goes out as DNS over HTTPS (RFC 8484, POST with a wire-format body):
+ * Cloudflare first, Google as an encrypted failover. There is no automatic plaintext fallback --
+ * the UDP path runs only when the user turns on the explicit opt-in setting, and never on its own.
  */
 class UpstreamResolver(
     private val protectSocket: (DatagramSocket) -> Boolean
 ) {
 
-    enum class Mode { DOH, PLAIN }
-
     data class Settings(
-        val mode: Mode = Mode.DOH,
-        val plainServer: String = "1.1.1.1",
-        val customServer: String? = null,
-        val dohUrl: String = "https://cloudflare-dns.com/dns-query"
+        val allowPlaintextFallback: Boolean = false,
+        val plaintextServer: String = "1.1.1.1"
     )
 
     @Volatile
     var settings: Settings = Settings()
 
+    /** Where the last successful answer came from, for the diagnostics line in settings. */
+    @Volatile
+    var lastTransport: String = TRANSPORT_NONE
+        private set
+
     private val bootstrap = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
-            // The DoH endpoint must not need DNS to be resolved; these IPs are hardcoded
+            // The DoH endpoints must not need DNS to be resolved: these are the published
             // bootstrap addresses for cloudflare-dns.com and dns.google.
             return when (hostname) {
                 "cloudflare-dns.com" -> listOf(
@@ -56,31 +58,40 @@ class UpstreamResolver(
 
     private val client = OkHttpClient.Builder()
         .dns(bootstrap)
+        .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
+        .followSslRedirects(false)
         .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
-    private val jsonMediaType = "application/dns-message".toMediaType()
+    private val dnsMessage = "application/dns-message".toMediaType()
 
     private val cache = LruCache<Int, Cached>(CACHE_ENTRIES)
 
     private class Cached(val payload: ByteArray, val expiresAtMillis: Long)
 
     /**
-     * Returns the upstream response payload for [queryPayload], or null when every upstream
-     * failed. Callers turn null into SERVFAIL so the client retries instead of hanging.
+     * Returns the upstream response payload for [queryPayload], or null when every encrypted
+     * upstream failed. Callers turn null into SERVFAIL so the client retries instead of hanging.
      */
     fun resolve(queryPayload: ByteArray, questionKey: Int): ByteArray? {
         val cached = cache.get(questionKey)
         if (cached != null && cached.expiresAtMillis > System.currentTimeMillis()) {
             return cached.payload
         }
-        val current = settings
-        val response = when (current.mode) {
-            Mode.DOH -> dohResolve(queryPayload, current) ?: plainResolve(queryPayload, current)
-            Mode.PLAIN -> plainResolve(queryPayload, current) ?: dohResolve(queryPayload, current)
+        var response: ByteArray? = null
+        for (endpoint in DOH_ENDPOINTS) {
+            response = dohQuery(endpoint, queryPayload)
+            if (response != null) {
+                lastTransport = "DoH"
+                break
+            }
+        }
+        if (response == null && settings.allowPlaintextFallback) {
+            response = plaintextResolve(queryPayload, settings)
+            if (response != null) lastTransport = "DNS عادي (اختيار المستخدم)"
         }
         if (response != null) {
             cache.put(questionKey, Cached(response, System.currentTimeMillis() + CACHE_TTL_MILLIS))
@@ -88,15 +99,14 @@ class UpstreamResolver(
         return response
     }
 
-    private fun dohResolve(queryPayload: ByteArray, current: Settings): ByteArray? {
-        val url = current.customServer?.takeIf { current.mode == Mode.DOH } ?: current.dohUrl
+    private fun dohQuery(url: String, queryPayload: ByteArray): ByteArray? {
         var attempt = 0
         while (attempt < 2) {
             try {
                 val request = Request.Builder()
                     .url(url)
                     .header("Accept", "application/dns-message")
-                    .post(queryPayload.toRequestBody(jsonMediaType))
+                    .post(queryPayload.toRequestBody(dnsMessage))
                     .build()
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
@@ -105,19 +115,15 @@ class UpstreamResolver(
                     }
                 }
             } catch (io: IOException) {
-                // fall through to the retry / next transport
+                // try again, then let the caller move to the next encrypted endpoint
             }
             attempt++
         }
         return null
     }
 
-    private fun plainResolve(queryPayload: ByteArray, current: Settings): ByteArray? {
-        val servers = linkedSetOf<String>()
-        current.customServer?.takeIf { current.mode == Mode.PLAIN }?.let { servers.add(it) }
-        servers.add(current.plainServer)
-        servers.add("1.1.1.1")
-        servers.add("8.8.8.8")
+    private fun plaintextResolve(queryPayload: ByteArray, current: Settings): ByteArray? {
+        val servers = linkedSetOf(current.plaintextServer, "1.1.1.1", "8.8.8.8")
         for (server in servers) {
             val response = queryPlain(server, queryPayload)
             if (response != null) return response
@@ -154,8 +160,13 @@ class UpstreamResolver(
     }
 
     private companion object {
+        const val TRANSPORT_NONE = "—"
         const val TIMEOUT_SECONDS = 3L
         const val CACHE_ENTRIES = 2000
         const val CACHE_TTL_MILLIS = 60_000L
+        val DOH_ENDPOINTS = listOf(
+            "https://cloudflare-dns.com/dns-query",
+            "https://dns.google/dns-query"
+        )
     }
 }

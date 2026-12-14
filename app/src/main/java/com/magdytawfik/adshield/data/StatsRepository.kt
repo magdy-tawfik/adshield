@@ -29,7 +29,7 @@ class StatsRepository(
     private val scope: CoroutineScope
 ) {
 
-    enum class Source { VPN, BROWSER }
+    enum class Source { VPN }
 
     private data class PendingEvent(
         val timestamp: Long,
