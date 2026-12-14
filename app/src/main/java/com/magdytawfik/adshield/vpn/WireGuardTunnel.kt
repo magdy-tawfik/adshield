@@ -35,6 +35,7 @@ object WireGuardTunnel {
 
     private var backend: Backend? = null
     private var tunnel: AppTunnel? = null
+    private var appContext: Context? = null
 
     /**
      * Null when the text is a usable WireGuard config, otherwise a short reason.
@@ -73,6 +74,7 @@ object WireGuardTunnel {
 
     suspend fun connect(context: Context, configText: String): Boolean = withContext(Dispatchers.IO) {
         _snapshot.value = Snapshot(State.CONNECTING, summary = summarize(configText))
+        appContext = context.applicationContext
         try {
             val config = Config.parse(configText.trim().reader().buffered())
             val activeBackend = backend ?: GoBackend(context.applicationContext).also { backend = it }
@@ -123,6 +125,13 @@ object WireGuardTunnel {
             }
         } catch (error: Exception) {
             // Already down, or the service was taken away by the system: nothing to undo.
+        }
+        // The library keeps its own VpnService alive after the tunnel goes down, and Android has a
+        // single VPN slot, so the local filter cannot take it back until that service is gone.
+        // Stopping it by class is the only handle the library exposes for this.
+        runCatching {
+            val serviceClass = Class.forName("com.wireguard.android.backend.GoBackend\$VpnService")
+            appContext?.stopService(android.content.Intent(appContext, serviceClass))
         }
         _snapshot.value = Snapshot(State.DOWN, summary = _snapshot.value.summary)
     }

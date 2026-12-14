@@ -76,8 +76,9 @@ class ModeSwitchTest {
      */
     private fun dumpState(tag: String) {
         val vpn = entryPoint().vpnController()
-        println(
-            "ADSHIELD_STATE $tag local=${VpnStatus.snapshot.value.state} " +
+        android.util.Log.i(
+            "ADSHIELD",
+            "STATE $tag local=${VpnStatus.snapshot.value.state} " +
                 "localMsg=${VpnStatus.snapshot.value.message} " +
                 "wg=${WireGuardTunnel.diagnostics()} prepare=${vpn.consentIntent() != null}"
         )
@@ -91,7 +92,7 @@ class ModeSwitchTest {
         if (VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING ||
             WireGuardTunnel.snapshot.value.state == WireGuardTunnel.State.UP
         ) {
-            println("ADSHIELD_CLEANUP something was still running before the test")
+            android.util.Log.i("ADSHIELD", "CLEANUP something was still running before the test")
             vpn.stop()
             vpn.awaitStopped()
             WireGuardTunnel.disconnect()
@@ -100,10 +101,10 @@ class ModeSwitchTest {
         dumpState("start")
         startLocal()
         dumpState("after-local-start")
-        assertTrue("local protection never came up", VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING)
+        assertTrue("local protection never came up: local=${VpnStatus.snapshot.value.state} msg=${VpnStatus.snapshot.value.message} ${WireGuardTunnel.diagnostics()} prepare=${entryPoint().vpnController().consentIntent() != null}", VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING)
         assertTrue("local filter did not block a known ad domain", adDomainBlocked())
         assertTrue("the test peer was reachable while only the filter ran", !peerReachable())
-        println("ADSHIELD_SWITCH phase1 local=blocking peer=unreachable")
+        android.util.Log.i("ADSHIELD", "SWITCH phase1 local=blocking peer=unreachable")
 
         // The app's own order for going to VPN mode: stop the filter first, then bring the tunnel up.
         vpn.stop()
@@ -112,7 +113,7 @@ class ModeSwitchTest {
         Thread.sleep(2500)
         assertTrue("the peer was unreachable with the tunnel up", peerReachable())
         assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlocked())
-        println("ADSHIELD_SWITCH phase2 tunnel=up peer=reachable local_filter=out")
+        android.util.Log.i("ADSHIELD", "SWITCH phase2 tunnel=up peer=reachable local_filter=out")
 
         // And back: drop the tunnel, wait for it to release the slot, then start the filter again.
         WireGuardTunnel.disconnect()
@@ -123,6 +124,6 @@ class ModeSwitchTest {
         Thread.sleep(1500)
         assertTrue("the peer still answered after switching back", !peerReachable())
         assertTrue("local DNS blocking did not resume after switching back", adDomainBlocked())
-        println("ADSHIELD_SWITCH phase3 local=blocking peer=unreachable")
+        android.util.Log.i("ADSHIELD", "SWITCH phase3 local=blocking peer=unreachable")
     }
 }
