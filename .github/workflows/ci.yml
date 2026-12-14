@@ -29,15 +29,15 @@ jobs:
         # nothing to do with this code. Retry, but a real test or lint failure still fails all
         # three attempts.
         run: |
-          for attempt in 1 2 3; do
+          for wait in 20 90 180 300; do
             if ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon \
                 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; then
               exit 0
             fi
-            echo "build attempt $attempt failed, retrying in 20s"
-            sleep 20
+            echo "build failed, retrying in ${wait}s"
+            sleep "$wait"
           done
-          echo "build failed three times"
+          echo "build failed after four attempts"
           exit 1
 
       - name: Test report
