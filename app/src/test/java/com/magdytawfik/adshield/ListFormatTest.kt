@@ -341,4 +341,36 @@ class ListFormatTest {
         assertTrue("the annoyance list still blocks its own domains", engine.isBlocked("popcash.net"))
     }
 
+    @Test
+    fun deviceTrackerListsBlockTheirOwnDomainsAndLeaveRealSitesAlone() {
+        // The phone-maker tracker lists are small and bundled, so they are checked one by one
+        // against the files that actually ship.
+        for (source in listOf(
+            ListSources.TRACK_XIAOMI,
+            ListSources.TRACK_SAMSUNG,
+            ListSources.TRACK_OPPO,
+            ListSources.TRACK_HUAWEI
+        )) {
+            val asset = File("src/main/assets/lists/${source.bundledAsset}")
+            assertTrue("${source.bundledAsset} is missing", asset.exists())
+            val engine = engineOf(asset.path to source)
+            assertTrue(
+                "${source.id} looks too small: ${engine.stats().blockedDomains}",
+                engine.stats().blockedDomains > 100
+            )
+
+            val sample = asset.readLines()
+                .map { it.trim() }
+                .first { it.startsWith("||") }
+                .removePrefix("||")
+                .substringBefore('^')
+                .substringBefore('/')
+            assertTrue("$sample from ${source.id} should be blocked", engine.isBlocked(sample))
+
+            for (host in listOf("google.com", "wikipedia.org", "whatsapp.com", "github.com")) {
+                assertFalse("${source.id} must not block $host", engine.isBlocked(host))
+            }
+        }
+    }
+
 }

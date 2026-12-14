@@ -96,6 +96,55 @@ object ListSources {
         category = ListSource.Category.TRACKERS
     )
 
+    /**
+     * Trackers that ship with the phone itself. These are the endpoints the maker's own services
+     * call with the device id, so they are the closest a DNS filter gets to cross-app tracking:
+     * whatever an app sends through its own servers cannot be separated at this layer.
+     */
+    val TRACK_XIAOMI = ListSource(
+        id = "track_xiaomi",
+        nameAr = "تتبع شاومي",
+        nameEn = "HaGeZi Xiaomi tracker blocklist (364 domains)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_60.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "xiaomi_trackers.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
+    val TRACK_SAMSUNG = ListSource(
+        id = "track_samsung",
+        nameAr = "تتبع سامسونج",
+        nameEn = "HaGeZi Samsung tracker blocklist (194 domains)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_61.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "samsung_trackers.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
+    val TRACK_OPPO = ListSource(
+        id = "track_oppo",
+        nameAr = "تتبع أوبو وريلمي",
+        nameEn = "HaGeZi OPPO & Realme tracker blocklist (514 domains)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_66.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "oppo_trackers.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
+    val TRACK_HUAWEI = ListSource(
+        id = "track_huawei",
+        nameAr = "تتبع هواوي",
+        nameEn = "HaGeZi Huawei tracker blocklist (147 domains)",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_73.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "huawei_trackers.txt",
+        category = ListSource.Category.TRACKERS
+    )
+
     val SHADOWWHISPERER = ListSource(
         id = "shadowwhisperer",
         nameAr = "تتبع وأدوات تحليل",
@@ -132,6 +181,33 @@ object ListSources {
         format = ListSource.Format.ADBLOCK,
         enabledByDefault = true,
         bundledAsset = "fanboy_annoyance.txt",
+        category = ListSource.Category.ANNOYANCES
+    )
+
+    /**
+     * Ads that hijack the browser: pop-up networks and the domains behind redirect chains. The
+     * legit shorteners (t.co, bit.ly, goo.gl, youtu.be and the rest) were checked against this
+     * list and are not in it, so enabling it does not break ordinary links.
+     */
+    val ANNOY_HAGEZI_POPUP = ListSource(
+        id = "annoy_hagezi_popup",
+        nameAr = "إعلانات النوافذ المزعجة",
+        nameEn = "HaGeZi's Pop-Up Ads (71,518 domains)",
+        url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/popupads.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = null,
+        category = ListSource.Category.ANNOYANCES
+    )
+
+    val ANNOY_REDIRECTS = ListSource(
+        id = "annoy_redirects",
+        nameAr = "تحويلات ومختصرات إعلانية",
+        nameEn = "BlocklistProject redirects (108,685 domains)",
+        url = "https://raw.githubusercontent.com/blocklistproject/Lists/master/redirect.txt",
+        format = ListSource.Format.HOSTS,
+        enabledByDefault = true,
+        bundledAsset = null,
         category = ListSource.Category.ANNOYANCES
     )
 
@@ -225,7 +301,8 @@ object ListSources {
     val all: List<ListSource> = listOf(
         ADGUARD_DNS, STEVEN_BLACK, EASYLIST, ADGUARD_MOBILE, MOBILE_SDK,
         EASYPRIVACY, PETER_LOWE, SHADOWWHISPERER,
-        ANNOY_POPUP, ANNOY_FANBOY, ANNOY_ADGUARD,
+        TRACK_XIAOMI, TRACK_SAMSUNG, TRACK_OPPO, TRACK_HUAWEI,
+        ANNOY_POPUP, ANNOY_FANBOY, ANNOY_ADGUARD, ANNOY_HAGEZI_POPUP, ANNOY_REDIRECTS,
         HAGEZI_PRO_PLUS, OISD_BIG, ONEHOSTS_XTRA,
         ADULT
     )
