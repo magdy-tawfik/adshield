@@ -22,12 +22,15 @@ import java.util.concurrent.TimeUnit
  * the UDP path runs only when the user turns on the explicit opt-in setting, and never on its own.
  */
 class UpstreamResolver(
-    private val protectSocket: (DatagramSocket) -> Boolean
+    private val protectSocket: (DatagramSocket) -> Boolean,
+    private val onUpstreamFailure: (String?) -> Unit = {}
 ) {
 
     data class Settings(
         val allowPlaintextFallback: Boolean = false,
-        val plaintextServer: String = "1.1.1.1"
+        val plaintextServer: String = "1.1.1.1",
+        /** A user-entered DoH endpoint, tried before the built-in pair when it is set. */
+        val customDohUrl: String? = null
     )
 
     @Volatile
@@ -51,7 +54,10 @@ class UpstreamResolver(
                     InetAddress.getByAddress(hostname, byteArrayOf(8, 8, 8, 8)),
                     InetAddress.getByAddress(hostname, byteArrayOf(8, 8, 4, 4))
                 )
-                else -> Dns.SYSTEM.lookup(hostname)
+                // A custom endpoint's host has to be resolved somehow, and the phone's own DNS
+                // now points at this resolver. The bootstrap address is cached from the check the
+                // settings screen ran before saving the endpoint.
+                else -> DohBootstrap.lookup(hostname) ?: Dns.SYSTEM.lookup(hostname)
             }
         }
     }
@@ -82,16 +88,31 @@ class UpstreamResolver(
             return cached.payload
         }
         var response: ByteArray? = null
-        for (endpoint in DOH_ENDPOINTS) {
+        val current = settings
+        for (endpoint in endpoints(current)) {
             response = dohQuery(endpoint, queryPayload)
             if (response != null) {
                 lastTransport = "DoH"
                 break
             }
         }
-        if (response == null && settings.allowPlaintextFallback) {
-            response = plaintextResolve(queryPayload, settings)
+        if (response == null && current.allowPlaintextFallback) {
+            response = plaintextResolve(queryPayload, current)
             if (response != null) lastTransport = "DNS عادي (اختيار المستخدم)"
+        }
+        // Only report transitions, not every query: the home screen just needs to know whether
+        // the resolver is working and, when it is not, which endpoint failed.
+        if (response == null) {
+            val custom = current.customDohUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            reportFailure(
+                if (custom != null) {
+                    "تعذّر الوصول لخادم DNS المخصص: $custom"
+                } else {
+                    "تعذّر الوصول لخوادم DNS المشفّرة (Cloudflare و Google)"
+                }
+            )
+        } else {
+            reportFailure(null)
         }
         if (response != null) {
             cache.put(questionKey, Cached(response, System.currentTimeMillis() + CACHE_TTL_MILLIS))
@@ -157,6 +178,25 @@ class UpstreamResolver(
 
     fun clearCache() {
         cache.evictAll()
+    }
+
+    /** The endpoints in the order they are tried; a custom one comes first when it is set. */
+    fun endpoints(current: Settings = settings): List<String> {
+        val list = ArrayList<String>(DOH_ENDPOINTS.size + 1)
+        current.customDohUrl
+            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?.let { list.add(it) }
+        list.addAll(DOH_ENDPOINTS)
+        return list
+    }
+
+    @Volatile
+    private var lastFailureReported: String? = null
+
+    private fun reportFailure(message: String?) {
+        if (lastFailureReported == message) return
+        lastFailureReported = message
+        runCatching { onUpstreamFailure(message) }
     }
 
     private companion object {

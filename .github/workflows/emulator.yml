@@ -24,7 +24,19 @@ jobs:
         run: '"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
 
       - name: Build app and test APKs
-        run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+        # The runner occasionally fails to fetch the KSP plugin from Maven Central, which has
+        # nothing to do with this code. Retry, but a real compile error still fails all attempts.
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon \
+                -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; then
+              exit 0
+            fi
+            echo "build attempt $attempt failed, retrying in 20s"
+            sleep 20
+          done
+          echo "build failed three times"
+          exit 1
 
       - name: Enable KVM
         run: |

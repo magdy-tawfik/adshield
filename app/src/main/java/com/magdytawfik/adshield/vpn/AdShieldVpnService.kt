@@ -77,7 +77,10 @@ class AdShieldVpnService : VpnService() {
         super.onCreate()
         Notifications.ensureChannel(this)
         uidResolver = UidResolver(this)
-        resolver = UpstreamResolver { socket -> protect(socket) }
+        resolver = UpstreamResolver(
+            protectSocket = { socket -> protect(socket) },
+            onUpstreamFailure = { message -> VpnStatus.setResolverFailure(message) }
+        )
         applyUpstreamSettings()
     }
 
@@ -104,8 +107,16 @@ class AdShieldVpnService : VpnService() {
 
     private fun applyUpstreamSettings() {
         val current = settings.current
+        current.customDohUrl
+            .takeIf { it.isNotBlank() && current.customDohAddresses.isNotBlank() }
+            ?.let { url ->
+                val host = url.removePrefix("https://").removePrefix("HTTPS://")
+                    .substringBefore('/').substringBefore(':')
+                DohBootstrap.prime(host, current.customDohAddresses.split(','))
+            }
         resolver.settings = UpstreamResolver.Settings(
-            allowPlaintextFallback = current.allowPlainDns
+            allowPlaintextFallback = current.allowPlainDns,
+            customDohUrl = current.customDohUrl.takeIf { it.isNotBlank() }
         )
     }
 

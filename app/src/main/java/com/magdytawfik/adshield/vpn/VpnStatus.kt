@@ -21,7 +21,9 @@ object VpnStatus {
         val since: Long = 0L,
         val queriesTotal: Long = 0L,
         val queriesBlocked: Long = 0L,
-        val lastBlockedHost: String? = null
+        val lastBlockedHost: String? = null,
+        /** Set when the encrypted resolver could not be reached; names the endpoint. */
+        val resolverFailure: String? = null
     )
 
     private val _snapshot = MutableStateFlow(Snapshot())
@@ -43,6 +45,12 @@ object VpnStatus {
             queriesBlocked = if (blocked) current.queriesBlocked + 1 else current.queriesBlocked,
             lastBlockedHost = if (blocked) host ?: current.lastBlockedHost else current.lastBlockedHost
         )
+    }
+
+    fun setResolverFailure(message: String?) {
+        val current = _snapshot.value
+        if (current.resolverFailure == message) return
+        _snapshot.value = current.copy(resolverFailure = message)
     }
 
     fun resetCounters() {

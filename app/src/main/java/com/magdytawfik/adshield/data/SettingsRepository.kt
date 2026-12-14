@@ -62,6 +62,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val themeMode = stringPreferencesKey("theme_mode")
         val allowPlainDns = booleanPreferencesKey("allow_plain_dns")
+        val customDohUrl = stringPreferencesKey("custom_doh_url")
+        val customDohAddresses = stringPreferencesKey("custom_doh_addresses")
         val splitMode = stringPreferencesKey("split_mode")
         val splitPackages = stringSetPreferencesKey("split_packages")
         val enabledLists = stringSetPreferencesKey("enabled_lists")
@@ -80,6 +82,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             onboardingDone = prefs[Keys.onboardingDone] ?: false,
             themeMode = prefs[Keys.themeMode] ?: AppSettings.THEME_SYSTEM,
             allowPlainDns = prefs[Keys.allowPlainDns] ?: false,
+            customDohUrl = prefs[Keys.customDohUrl] ?: "",
+            customDohAddresses = prefs[Keys.customDohAddresses] ?: "",
             splitMode = prefs[Keys.splitMode] ?: AppSettings.SPLIT_ALL_EXCEPT,
             splitPackages = prefs[Keys.splitPackages] ?: emptySet(),
             enabledLists = prefs[Keys.enabledLists] ?: emptySet(),
@@ -118,6 +122,11 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
 
     suspend fun setAllowPlainDns(value: Boolean) = put { it[Keys.allowPlainDns] = value }
 
+    suspend fun setCustomDohUrl(value: String) = put { it[Keys.customDohUrl] = value.trim() }
+
+    suspend fun setCustomDohAddresses(value: String) =
+        put { it[Keys.customDohAddresses] = value.trim() }
+
     suspend fun setSplitMode(mode: String) = put { it[Keys.splitMode] = mode }
 
     suspend fun setSplitPackages(packages: Set<String>) = put { it[Keys.splitPackages] = packages }
@@ -152,6 +161,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         onboardingDone = this[Keys.onboardingDone] ?: current.onboardingDone,
         themeMode = this[Keys.themeMode] ?: current.themeMode,
         allowPlainDns = this[Keys.allowPlainDns] ?: current.allowPlainDns,
+        customDohUrl = this[Keys.customDohUrl] ?: current.customDohUrl,
+        customDohAddresses = this[Keys.customDohAddresses] ?: current.customDohAddresses,
         splitMode = this[Keys.splitMode] ?: current.splitMode,
         splitPackages = this[Keys.splitPackages] ?: current.splitPackages,
         enabledLists = this[Keys.enabledLists] ?: current.enabledLists,

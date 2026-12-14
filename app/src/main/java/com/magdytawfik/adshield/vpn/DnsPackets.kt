@@ -145,6 +145,47 @@ object DnsPackets {
 
     // ---------------------------------------------------------------- DNS message parsing
 
+    /**
+     * Builds a minimal recursive query, used to prove a DoH endpoint answers before the app saves
+     * it. The id is fixed on purpose: the reply is checked against it.
+     */
+    fun buildQuery(name: String, type: Int = TYPE_A, id: Int = 0x4242): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        out.write((id ushr 8) and 0xFF)
+        out.write(id and 0xFF)
+        out.write(0x01) // standard query, recursion desired
+        out.write(0x00)
+        out.write(0x00); out.write(0x01) // one question
+        out.write(0x00); out.write(0x00); out.write(0x00); out.write(0x00)
+        out.write(0x00); out.write(0x00)
+        for (label in name.trim('.').split('.')) {
+            out.write(label.length)
+            out.write(label.toByteArray(Charsets.US_ASCII))
+        }
+        out.write(0x00)
+        out.write((type ushr 8) and 0xFF); out.write(type and 0xFF)
+        out.write(0x00); out.write(0x01) // class IN
+        return out.toByteArray()
+    }
+
+    /** True when [response] is a reply to [query]: same id, a response bit, and the same question. */
+    fun looksLikeAnswer(response: ByteArray, query: ByteArray): Boolean {
+        if (response.size < 12 || query.size < 12) return false
+        if (response[0] != query[0] || response[1] != query[1]) return false
+        val flags = ((response[2].toInt() and 0xFF) shl 8) or (response[3].toInt() and 0xFF)
+        if (flags and 0x8000 == 0) return false // not a response
+        if (flags and 0x000F != 0) return false // an error rcode is not a working endpoint
+        val questions = ((response[4].toInt() and 0xFF) shl 8) or (response[5].toInt() and 0xFF)
+        if (questions < 1) return false
+        // The question section starts at byte 12 in both messages; compare it byte for byte.
+        val questionEnd = query.size
+        if (response.size < questionEnd) return false
+        for (i in 12 until questionEnd) {
+            if (response[i] != query[i]) return false
+        }
+        return true
+    }
+
     fun parseDns(payload: ByteArray): DnsQuestion? {
         if (payload.size < DNS_HEADER_SIZE) return null
         val id = readU16(payload, 0)

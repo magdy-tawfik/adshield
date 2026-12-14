@@ -6,6 +6,8 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val themeMode: String = THEME_SYSTEM,
     val allowPlainDns: Boolean = false,
+    val customDohUrl: String = "",
+    val customDohAddresses: String = "",
     val splitMode: String = SPLIT_ALL_EXCEPT,
     val splitPackages: Set<String> = emptySet(),
     val enabledLists: Set<String> = emptySet(),
