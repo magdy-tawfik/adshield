@@ -21,17 +21,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Android SDK
         run: '"$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
 
       - name: Unit tests, lint and debug build
         # Runners intermittently fail to fetch the KSP plugin from Maven Central, which has
-        # nothing to do with this code. Retry, but a real test or lint failure still fails all
-        # three attempts.
+        # nothing to do with this code. The Gradle cache above means a later run does not need
+        # the network for it at all; the retries cover the run that populates the cache. A real
+        # test or lint failure still fails every attempt.
         run: |
           for wait in 20 90 180 300; do
             if ./gradlew testDebugUnitTest lintDebug assembleDebug --no-daemon \
-                -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"; then
+                -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+                -Dorg.gradle.internal.http.connectionTimeout=60000 \
+                -Dorg.gradle.internal.http.socketTimeout=60000; then
               exit 0
             fi
             echo "build failed, retrying in ${wait}s"
