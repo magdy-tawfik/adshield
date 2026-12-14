@@ -142,7 +142,7 @@
     <string name="about_privacy_title">الخصوصية</string>
     <string name="about_privacy_body">مفيش جمع بيانات. الإحصائيات والسجل في قاعدة بيانات مشفّرة على جهازك (SQLCipher)، والإعدادات مشفّرة بمفتاح جوه Android Keystore، وتقدر تمسحهم في أي وقت. التطبيق مش بيكلّم أي سيرفر غير خادم DNS المشفّر وتحميل القوائم.</string>
     <string name="about_lists_title">مصادر القوائم</string>
-    <string name="about_lists_body">AdGuard DNS filter · StevenBlack hosts · EasyList · EasyPrivacy · AdGuard mobile ad servers · Peter Lowe · ShadowWhisperer · HaGeZi Multi PRO++ · oisd · 1Hosts · HaGeZi NSFW، وقائمة مدمجة لشبكات إعلانات التطبيقات. كلها مفتوحة ومجانية، ومرخّصة بتراخيصها الأصلية (GPL-3.0 / CC BY-SA / MIT).</string>
+    <string name="about_lists_body">AdGuard DNS filter · StevenBlack hosts · EasyList · EasyPrivacy · AdGuard mobile ad servers · Peter Lowe · ShadowWhisperer · HaGeZi Multi PRO++ · HaGeZi Threat Intelligence · oisd · 1Hosts · HaGeZi NSFW، وقائمة مدمجة لشبكات إعلانات التطبيقات. كلها مفتوحة ومجانية، ومرخّصة بتراخيصها الأصلية (GPL-3.0 / CC BY-SA / MIT).</string>
     <string name="about_fonts_title">الخطوط</string>
     <string name="about_fonts_body">IBM Plex Sans Arabic — مرخّص بـ SIL Open Font License 1.1.</string>
 
@@ -169,7 +169,7 @@
     <string name="lists_section_annoyances_sub">بيمنع الدومينات اللي بتفتح نوافذ منبثقة وتحوّلك لموقع تاني، ودومينات سلاسل التحويل الإعلانية. النافذة اللي الموقع نفسه بيفتحها من دومينه مش بتتحجب هنا.</string>
     <string name="lists_section_ads_sub">شغالة من أول تثبيت، مدمجة في التطبيق</string>
     <string name="lists_section_extended">قوائم موسّعة</string>
-    <string name="lists_section_extended_sub">أكبر وأقوى، بتتحمّل أول مرة تشغّلها</string>
+    <string name="lists_section_extended_sub">أكبر وأقوى، بتتحمّل أول مرة تشغّلها — قائمة التهديدات لوحدها 836 ألف دومين</string>
     <string name="lists_section_adult">حجب المحتوى للبالغين</string>
     <string name="lists_section_adult_sub">قايمة منفصلة، تقدر تقفلها في أي وقت</string>
     <string name="lists_downloading">بيتحمّل…</string>

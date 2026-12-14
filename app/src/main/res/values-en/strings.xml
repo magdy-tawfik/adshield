@@ -131,7 +131,7 @@
     <string name="about_privacy_title">Privacy</string>
     <string name="about_privacy_body">No data collection. Stats and logs live in an encrypted database on your device (SQLCipher), settings are encrypted with a key inside the Android keystore, and you can clear them at any time. The app talks to no server except the encrypted DNS resolver and list downloads.</string>
     <string name="about_lists_title">List sources</string>
-    <string name="about_lists_body">AdGuard DNS filter, StevenBlack hosts, EasyList, EasyPrivacy, AdGuard mobile ad servers, Peter Lowe, ShadowWhisperer, HaGeZi Multi PRO++, oisd, 1Hosts, HaGeZi NSFW, plus a bundled list of mobile ad SDKs. All open and free, under their original licences (GPL-3.0 / CC BY-SA / MIT).</string>
+    <string name="about_lists_body">AdGuard DNS filter, StevenBlack hosts, EasyList, EasyPrivacy, AdGuard mobile ad servers, Peter Lowe, ShadowWhisperer, HaGeZi Multi PRO++, HaGeZi Threat Intelligence, oisd, 1Hosts, HaGeZi NSFW, plus a bundled list of mobile ad SDKs. All open and free, under their original licences (GPL-3.0 / CC BY-SA / MIT).</string>
     <string name="about_fonts_title">Fonts</string>
     <string name="about_fonts_body">IBM Plex Sans Arabic, licensed under the SIL Open Font License 1.1.</string>
 
@@ -156,7 +156,7 @@
     <string name="lists_section_annoyances_sub">Blocks the domains that serve pop-ups and redirect chains. A pop-up a site opens from its own domain cannot be stopped at DNS level.</string>
     <string name="lists_section_ads_sub">Bundled and on from the first launch</string>
     <string name="lists_section_extended">Extended lists</string>
-    <string name="lists_section_extended_sub">Bigger and stronger; downloaded the first time you switch them on</string>
+    <string name="lists_section_extended_sub">Bigger and stronger; downloaded the first time you switch them on — the threat feed alone is 836,000 domains</string>
     <string name="lists_section_adult">Adult content blocking</string>
     <string name="lists_section_adult_sub">A separate list you can switch off at any time</string>
     <string name="lists_downloading">Downloading…</string>

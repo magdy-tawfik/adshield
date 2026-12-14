@@ -90,7 +90,10 @@ object ListSources {
         nameAr = "Peter Lowe's",
         nameEn = "Peter Lowe's blocklist (ads and trackers)",
         url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_3.txt",
-        format = ListSource.Format.HOSTS,
+        // Adblock syntax (`||host^`), not a hosts file. It was declared as HOSTS until 1.5.0, so
+        // every line was rejected and the list contributed nothing: 3,566 rules parsed to zero
+        // domains. The unit test in ListSourcesTest keeps the declaration honest.
+        format = ListSource.Format.ADBLOCK,
         enabledByDefault = true,
         bundledAsset = "peterlowe.txt",
         category = ListSource.Category.TRACKERS
@@ -157,10 +160,15 @@ object ListSources {
     )
 
     /**
-     * Pop-ups and page annoyances. The browser is gone, so only the domains behind pop-ups and
-     * redirects can be stopped here -- what a site opens from its own domain is out of reach at
-     * DNS level and the UI says so. Counts below are the usable domain rules each list actually
-     * yields, measured, not the line count: Fanboy's list is 51k lines and 1,033 domains.
+     * Pop-ups and page annoyances. Only the domains behind pop-ups and redirects can be stopped
+     * here -- a window a site opens from its own domain is out of reach at DNS level, and the UI
+     * says so. Counts below are the usable domain rules each list actually yields, measured, not
+     * the line count: Fanboy's list is 51k lines and 991 domains.
+     *
+     * Measured overlap (1.5.0): the pop-up and redirect lists together add ~110,000 domains that
+     * no other default list carries, and HaGeZi's Pop-Up Ads and BlocklistProject's redirects are
+     * complementary rather than copies (12 domains in common out of 71,360). What they do not add
+     * is any way to stop a pop-up served from the site's own domain.
      */
     val ANNOY_POPUP = ListSource(
         id = "annoy_popup",
@@ -271,6 +279,23 @@ object ListSources {
         category = ListSource.Category.EXTENDED
     )
 
+    /**
+     * The security feed: malware, phishing, scam and command-and-control domains. It is the single
+     * biggest maintained DNS list in this family (836,320 domains on 2026-12-14, 17 MB of text),
+     * and it is what makes this release stronger rather than just tidier. Not bundled for size:
+     * the first run downloads it once and the engine swaps it in when it is ready.
+     */
+    val HAGEZI_TIF = ListSource(
+        id = "hagezi_tif",
+        nameAr = "تهديدات واحتيال وبرمجيات خبيثة",
+        nameEn = "HaGeZi's Threat Intelligence Feeds",
+        url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = null,
+        category = ListSource.Category.EXTENDED
+    )
+
     val ONEHOSTS_XTRA = ListSource(
         id = "onehosts_xtra",
         nameAr = "1Hosts Xtra (عدوانية)",
@@ -303,7 +328,7 @@ object ListSources {
         EASYPRIVACY, PETER_LOWE, SHADOWWHISPERER,
         TRACK_XIAOMI, TRACK_SAMSUNG, TRACK_OPPO, TRACK_HUAWEI,
         ANNOY_POPUP, ANNOY_FANBOY, ANNOY_ADGUARD, ANNOY_HAGEZI_POPUP, ANNOY_REDIRECTS,
-        HAGEZI_PRO_PLUS, OISD_BIG, ONEHOSTS_XTRA,
+        HAGEZI_PRO_PLUS, OISD_BIG, HAGEZI_TIF, ONEHOSTS_XTRA,
         ADULT
     )
 
