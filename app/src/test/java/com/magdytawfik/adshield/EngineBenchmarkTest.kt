@@ -75,6 +75,42 @@ class EngineBenchmarkTest {
     }
 
     @Test
+    fun theShippedSizeOfSetStaysFast() {
+        // 1.5.0 ships 1,561,433 unique domains once the threat feed is downloaded, so the budget
+        // is measured at that size and not at the round million.
+        val count = 1_600_000
+        val builder = DomainSet.Builder(count)
+        val startedAt = System.nanoTime()
+        for (i in 0 until count) builder.add("host$i.tracker$i.example.com")
+        val set = builder.build()
+        val buildMs = (System.nanoTime() - startedAt) / 1_000_000
+
+        val queries = 200_000
+        val lookupStart = System.nanoTime()
+        var hits = 0
+        for (i in 0 until queries) {
+            val host = if (i % 2 == 0) {
+                "cdn.host${i % count}.tracker${i % count}.example.com"
+            } else {
+                "nothing$i.example.org"
+            }
+            if (set.containsHost(host)) hits++
+        }
+        val perLookupUs = (System.nanoTime() - lookupStart) / 1000.0 / queries
+        val indexBytes = set.rawHashes().size.toLong() * 8
+        println(
+            "BENCH shipped-size: build=${buildMs}ms domains=${set.size} " +
+                "index=${megabyte(indexBytes)} lookup=${String.format("%.2f", perLookupUs)}µs hits=$hits/$queries"
+        )
+        assertTrue("build of 1.6M domains took ${buildMs}ms", buildMs < 90_000)
+        assertTrue("average lookup ${perLookupUs}µs is above the 50µs budget", perLookupUs < 50.0)
+        assertTrue(
+            "the domain index for ${set.size} entries is ${megabyte(indexBytes)}, above the 40MB budget",
+            indexBytes < 40L * 1024 * 1024
+        )
+    }
+
+    @Test
     fun shippedListsCompileQuickly() {
         // Driven by ListSources, so a list added to the app is measured here without touching
         // the test: what ships is what gets timed.
