@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 
@@ -24,9 +25,11 @@ class BottomNavTest {
         rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     private fun clickText(text: String): Boolean {
-        val nodes = rule.onAllNodesWithText(text).fetchSemanticsNodes()
-        if (nodes.isEmpty()) return false
-        rule.onNodeWithText(text).performClick()
+        // The same label can appear on more than one card (the home screen has two "افتح القوائم"
+        // buttons), so this clicks the first match instead of demanding a single node.
+        val nodes = rule.onAllNodesWithText(text)
+        if (nodes.fetchSemanticsNodes().isEmpty()) return false
+        runCatching { nodes[0].performClick() }
         rule.waitForIdle()
         Thread.sleep(400)
         return true
@@ -40,6 +43,16 @@ class BottomNavTest {
             rule.waitForIdle()
         }
         throw AssertionError("screen '$tag' never appeared")
+    }
+
+    /** Clicks a control that may be below the fold inside a scrolling screen. */
+    private fun tapScrolled(tag: String) {
+        waitFor(tag, 10_000)
+        runCatching { rule.onNodeWithTag(tag).performScrollTo() }
+        rule.waitForIdle()
+        rule.onNodeWithTag(tag).performClick()
+        rule.waitForIdle()
+        Thread.sleep(700)
     }
 
     private fun tap(tag: String) {
@@ -92,20 +105,48 @@ class BottomNavTest {
     }
 
     @Test
-    fun homeComesBackAfterASubScreen() {
+    fun homeComesBackFromASubScreen() {
         skipOnboardingIfNeeded()
+        waitFor("screen_home")
+
+        // The bar used to vanish on these two screens, so home was reachable only by pressing
+        // back. It stays now, and tapping it has to land on home from there as well.
+        tap("nav_settings")
+        waitFor("screen_settings")
+        tapScrolled("open_about")
+        waitFor("screen_about", 10_000)
+        tap("nav_home")
         waitFor("screen_home")
 
         tap("nav_settings")
         waitFor("screen_settings")
-        clickText("عن التطبيق")
-        clickText("About")
+        tapScrolled("open_whitelist")
+        waitFor("screen_whitelist", 10_000)
+        tap("nav_home")
+        waitFor("screen_home")
+
+        // And the back button still leaves the sub-screen where it belongs.
+        tap("nav_settings")
+        waitFor("screen_settings")
+        tapScrolled("open_about")
         waitFor("screen_about", 10_000)
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         Thread.sleep(600)
         waitFor("screen_settings", 10_000)
+        tap("nav_home")
+        waitFor("screen_home")
+    }
 
+    @Test
+    fun homeComesBackAfterOpeningListsFromTheHomeCard() {
+        skipOnboardingIfNeeded()
+        waitFor("screen_home")
+
+        // The card on the home screen pushes lists directly, without the tab's popUpTo, so the
+        // back stack looks different from the tab path.
+        if (!clickText("افتح القوائم")) clickText("Open lists")
+        waitFor("screen_lists", 15_000)
         tap("nav_home")
         waitFor("screen_home")
     }

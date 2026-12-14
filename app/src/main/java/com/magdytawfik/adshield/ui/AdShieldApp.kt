@@ -22,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -69,7 +70,9 @@ fun AdShieldApp(
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showTabs = currentRoute in tabs.map { it.route }
+    // The bar stays on every screen except onboarding. It used to disappear on the whitelist and
+    // about screens, which left home reachable only by pressing back.
+    val showTabs = currentRoute != null && currentRoute != Routes.ONBOARDING
     val colors = adShieldColors
 
     Scaffold(
@@ -85,8 +88,13 @@ fun AdShieldApp(
                             selected = currentRoute == tab.route,
                             onClick = {
                                 if (currentRoute != tab.route) {
+                                    // Pop back to the graph's start destination (home), saving the
+                                    // state of whatever was above it, so a tab tap always lands on
+                                    // that tab's root no matter how deep the user went.
                                     navController.navigate(tab.route) {
-                                        popUpTo(Routes.HOME) { saveState = true }
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
                                         launchSingleTop = true
                                         restoreState = true
                                     }

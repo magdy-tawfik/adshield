@@ -155,7 +155,8 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onOpenWhitelist() }
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = 8.dp)
+                    .testTag("open_whitelist"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -251,6 +252,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
+                .testTag("open_about")
                 .clickable { onOpenAbout() },
             color = MaterialTheme.colorScheme.surface,
             shape = MaterialTheme.shapes.large,
