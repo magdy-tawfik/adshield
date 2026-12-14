@@ -63,7 +63,7 @@
     <string name="settings_upstream">خادم DNS</string>
     <string name="settings_upstream_sub">الاستعلامات المسموحة بتخرج مشفّرة من هنا. المحجوبة مبتخرجش خالص.</string>
     <string name="settings_doh">DNS مشفّر (DoH)</string>
-    <string name="settings_doh_sub">كل استعلام DNS بيخرج عبر HTTPS لـ Cloudflare، و Google كخطة بديلة مشفّرة. مفيش رجوع تلقائي لغير المشفّر.</string>
+    <string name="settings_doh_sub">كل استعلام DNS بيخرج مشفّر عبر HTTPS لخادم Cloudflare، و Google كخطة بديلة مشفّرة. مفيش رجوع تلقائي لغير المشفّر.</string>
     <string name="settings_always_on">مفعّل دايماً</string>
     <string name="settings_plain_fallback">السماح بـ DNS غير مشفّر لو المشفّر فشل</string>
     <string name="settings_plain_fallback_sub">مش موصى بيه — الاستعلامات بتبقى مقروءة لشبكة الواي فاي</string>
