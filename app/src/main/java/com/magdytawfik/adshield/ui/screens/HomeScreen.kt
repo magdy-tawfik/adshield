@@ -85,6 +85,7 @@ fun HomeScreen(
     val tunnelMode = settings.tunnelMode
     val wireGuard by viewModel.wireGuardState.collectAsStateWithLifecycle()
     val modeError by viewModel.modeError.collectAsStateWithLifecycle()
+    val needsConfig by viewModel.needsConfig.collectAsStateWithLifecycle()
     val wgUp = wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.UP
     val modeRunning = if (tunnelMode == AppSettings.TUNNEL_VPN) wgUp else running
     val statusColor = when (vpnState.state) {
@@ -281,7 +282,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted
             )
-            if (tunnelMode == AppSettings.TUNNEL_VPN && settings.wireGuardConfig.isBlank()) {
+            if (needsConfig || (tunnelMode == AppSettings.TUNNEL_VPN && settings.wireGuardConfig.isBlank())) {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.vpn_missing_config),

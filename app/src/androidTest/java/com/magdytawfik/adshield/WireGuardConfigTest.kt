@@ -34,13 +34,18 @@ class WireGuardConfigTest {
 
     @Test
     fun aWellFormedConfigIsAccepted() {
-        assertNull("a well formed config must be accepted", WireGuardTunnel.validate(goodConfig))
+        val reason = WireGuardTunnel.validate(goodConfig)
+        println("ADSHIELD_WG_VALIDATE reason=$reason")
+        assertNull("a well formed config must be accepted, got: $reason", reason)
     }
 
     @Test
     fun garbageIsRefused() {
-        assertNotNull(WireGuardTunnel.validate("hello, this is not a config"))
-        assertNotNull(WireGuardTunnel.validate("   "))
+        val text = WireGuardTunnel.validate("hello, this is not a config")
+        val empty = WireGuardTunnel.validate("   ")
+        println("ADSHIELD_WG_GARBAGE reason=$text empty=$empty")
+        assertNotNull(text)
+        assertNotNull(empty)
     }
 
     @Test

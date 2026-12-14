@@ -45,6 +45,14 @@ class HomeViewModel @Inject constructor(
     private val _modeError = MutableStateFlow<String?>(null)
     val modeError: StateFlow<String?> = _modeError.asStateFlow()
 
+    /**
+     * True after the user asked for VPN mode without a config. The mode itself stays local, so
+     * protection keeps running, but the card has to offer the import path instead of leaving the
+     * request unanswered.
+     */
+    private val _needsConfig = MutableStateFlow(false)
+    val needsConfig: StateFlow<Boolean> = _needsConfig.asStateFlow()
+
     /** Which mode the user asked for while the system consent dialog was in the way. */
     private var pendingMode: String? = null
 
@@ -95,6 +103,7 @@ class HomeViewModel @Inject constructor(
      */
     fun setTunnelMode(mode: String) {
         _modeError.value = null
+        if (mode == AppSettings.TUNNEL_LOCAL) _needsConfig.value = false
         val consent = vpn.consentIntent()
         if (consent != null) {
             pendingMode = mode
@@ -109,9 +118,11 @@ class HomeViewModel @Inject constructor(
             if (mode == AppSettings.TUNNEL_VPN) {
                 val config = settings.current.wireGuardConfig
                 if (config.isBlank()) {
+                    _needsConfig.value = true
                     _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_missing_config)
                     return@launch
                 }
+                _needsConfig.value = false
                 vpn.stop()
                 settings.setProtectionEnabled(false)
                 val connected = WireGuardTunnel.connect(appContext, config)
@@ -133,6 +144,8 @@ class HomeViewModel @Inject constructor(
         val problem = WireGuardTunnel.validate(text)
         if (problem != null) return problem
         viewModelScope.launch { settings.setWireGuardConfig(text) }
+        _needsConfig.value = false
+        _modeError.value = null
         return null
     }
 
