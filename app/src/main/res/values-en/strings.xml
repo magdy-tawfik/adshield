@@ -151,6 +151,8 @@
     <string name="vpn_note_vpn">Encrypts the traffic between your phone and the service you chose. It does not change your country, and local ad blocking pauses while it is on.</string>
     <string name="vpn_missing_config">VPN needs a WireGuard config first.</string>
     <string name="vpn_import_action">Import config</string>
+    <string name="vpn_slot_busy">The tunnel has not released yet. Try again in a moment.</string>
+    <string name="vpn_local_failed">Local protection did not start. Try the big dial.</string>
     <string name="wg_title">WireGuard config</string>
     <string name="wg_paste_title">Paste the config</string>
     <string name="wg_paste_sub">The config your server or your provider gave you.</string>

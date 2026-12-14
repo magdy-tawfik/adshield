@@ -68,25 +68,58 @@ class ModeSwitchTest {
         }
     }
 
+    /**
+     * Everything a failure report needs, printed before every assertion so the log carries the
+     * state instead of just the assertion text. If the local filter fails to start here, these
+     * lines say whether the WireGuard side still held the slot, whether the system wanted consent,
+     * or whether the filter errored on its own.
+     */
+    private fun dumpState(tag: String) {
+        val vpn = entryPoint().vpnController()
+        println(
+            "ADSHIELD_STATE $tag local=${VpnStatus.snapshot.value.state} " +
+                "localMsg=${VpnStatus.snapshot.value.message} " +
+                "wg=${WireGuardTunnel.diagnostics()} prepare=${vpn.consentIntent() != null}"
+        )
+    }
+
     @Test
     fun switchingBackToLocalRestoresDnsBlocking() = runBlocking {
+        // Inter-test cleanup, kept separate from the transition under test: if another test left
+        // something running, that is recorded as cleanup and not as the app's behaviour.
+        val vpn = entryPoint().vpnController()
+        if (VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING ||
+            WireGuardTunnel.snapshot.value.state == WireGuardTunnel.State.UP
+        ) {
+            println("ADSHIELD_CLEANUP something was still running before the test")
+            vpn.stop()
+            vpn.awaitStopped()
+            WireGuardTunnel.disconnect()
+            WireGuardTunnel.awaitDown()
+        }
+        dumpState("start")
         startLocal()
+        dumpState("after-local-start")
         assertTrue("local protection never came up", VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING)
         assertTrue("local filter did not block a known ad domain", adDomainBlocked())
         assertTrue("the test peer was reachable while only the filter ran", !peerReachable())
         println("ADSHIELD_SWITCH phase1 local=blocking peer=unreachable")
 
         // The app's own order for going to VPN mode: stop the filter first, then bring the tunnel up.
-        entryPoint().vpnController().stop()
+        vpn.stop()
+        vpn.awaitStopped()
         assertTrue("the tunnel did not come up", WireGuardTunnel.connect(context, testConfig))
         Thread.sleep(2500)
         assertTrue("the peer was unreachable with the tunnel up", peerReachable())
         assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlocked())
         println("ADSHIELD_SWITCH phase2 tunnel=up peer=reachable local_filter=out")
 
-        // And back: drop the tunnel, then start the filter again.
+        // And back: drop the tunnel, wait for it to release the slot, then start the filter again.
         WireGuardTunnel.disconnect()
+        assertTrue("the tunnel never released the slot", WireGuardTunnel.awaitDown())
+        dumpState("after-tunnel-down")
         startLocal()
+        dumpState("after-switch-back")
         Thread.sleep(1500)
         assertTrue("the peer still answered after switching back", !peerReachable())
         assertTrue("local DNS blocking did not resume after switching back", adDomainBlocked())

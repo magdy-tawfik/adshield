@@ -164,6 +164,8 @@
     <string name="vpn_note_vpn">بيشفّر الترافيك بين جهازك والخدمة اللي إنت مختارها. مش بيغيّر بلدك، وبيوقف حجب الإعلانات وهو شغّال.</string>
     <string name="vpn_missing_config">VPN محتاج إعداد WireGuard الأول.</string>
     <string name="vpn_import_action">استورد الإعداد</string>
+    <string name="vpn_slot_busy">التونيل لسه ما اتقفلش. جرّب تاني بعد لحظة.</string>
+    <string name="vpn_local_failed">الحماية المحلية ما اشتغلتش. جرّب تشغّلها من الزرار الكبير.</string>
     <string name="wg_title">إعداد WireGuard</string>
     <string name="wg_paste_title">الصق الإعداد</string>
     <string name="wg_paste_sub">الإعداد اللي بيجي من السيرفر بتاعك أو من الخدمة اللي مشترك فيها.</string>

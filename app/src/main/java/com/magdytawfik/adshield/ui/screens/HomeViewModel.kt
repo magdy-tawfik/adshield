@@ -124,6 +124,7 @@ class HomeViewModel @Inject constructor(
                 }
                 _needsConfig.value = false
                 vpn.stop()
+                vpn.awaitStopped()
                 settings.setProtectionEnabled(false)
                 val connected = WireGuardTunnel.connect(appContext, config)
                 if (!connected) {
@@ -131,9 +132,21 @@ class HomeViewModel @Inject constructor(
                     return@launch
                 }
             } else {
+                // One VPN slot on the device. The tunnel has to be fully down before the filter can
+                // take it, so this waits for that with a bound instead of assuming a sleep is
+                // enough, and it does not claim protection until the filter says it is up.
                 WireGuardTunnel.disconnect()
+                if (!WireGuardTunnel.awaitDown()) {
+                    _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_slot_busy)
+                    return@launch
+                }
                 vpn.start()
-                settings.setProtectionEnabled(true)
+                val up = vpn.awaitRunning()
+                settings.setProtectionEnabled(up)
+                if (!up) {
+                    _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_local_failed)
+                    return@launch
+                }
             }
             settings.setTunnelMode(mode)
         }

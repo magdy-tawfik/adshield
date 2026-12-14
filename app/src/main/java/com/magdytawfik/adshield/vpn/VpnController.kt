@@ -48,4 +48,29 @@ class VpnController @Inject constructor(
     }
 
     fun isRunning(): Boolean = VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING
+
+    /** Waits, bounded, until the local filter reports it is really up. */
+    suspend fun awaitRunning(timeoutMs: Long = 20_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val state = VpnStatus.snapshot.value.state
+            if (state == VpnStatus.State.RUNNING) return true
+            if (state == VpnStatus.State.ERROR) return false
+            kotlinx.coroutines.delay(200)
+        }
+        return false
+    }
+
+    suspend fun awaitStopped(timeoutMs: Long = 10_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (VpnStatus.snapshot.value.state == VpnStatus.State.STOPPED) return true
+            kotlinx.coroutines.delay(200)
+        }
+        return false
+    }
+
+    /** For a failure report: what the filter and the system consent state look like right now. */
+    fun diagnostics(): String =
+        "localState=${VpnStatus.snapshot.value.state} prepare=${consentIntent() != null} message=${VpnStatus.snapshot.value.message}" 
 }

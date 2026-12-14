@@ -90,6 +90,30 @@ object WireGuardTunnel {
         }
     }
 
+    /**
+     * Waits, bounded, until the tunnel is really down and the library reports no running tunnels.
+     * The VPN slot is single, so the local filter cannot start until this is true; assuming a
+     * sleep was enough is what made the switch back unreliable.
+     */
+    suspend fun awaitDown(timeoutMs: Long = 10_000): Boolean = withContext(Dispatchers.IO) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            val names = runCatching { backend?.runningTunnelNames ?: emptySet<String>() }
+                .getOrDefault(emptySet())
+            val state = runCatching { tunnel?.let { backend?.getState(it) } }.getOrNull()
+            if (names.isEmpty() && (state == null || state == Tunnel.State.DOWN)) return@withContext true
+            Thread.sleep(200)
+        }
+        false
+    }
+
+    /** What the tunnel thinks it is doing, for a failure report. Contains no config material. */
+    fun diagnostics(): String {
+        val names = runCatching { backend?.runningTunnelNames?.joinToString(",") }.getOrNull() ?: "?"
+        val state = runCatching { tunnel?.let { backend?.getState(it)?.name } }.getOrNull() ?: "?"
+        return "wgState=${_snapshot.value.state} backend=$state running=$names"
+    }
+
     suspend fun disconnect() = withContext(Dispatchers.IO) {
         try {
             val activeBackend = backend
