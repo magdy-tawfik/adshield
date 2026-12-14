@@ -35,6 +35,22 @@ class BottomNavTest {
         return true
     }
 
+    /**
+     * Clicks a label that may sit below the fold. The home screen scrolls, and adding a card above
+     * this one is enough to push it out of view, which is exactly what happened to the "افتح
+     * القوائم" button when the VPN card landed above the lists card.
+     */
+    private fun clickTextScrolled(text: String): Boolean {
+        val nodes = rule.onAllNodesWithText(text)
+        if (nodes.fetchSemanticsNodes().isEmpty()) return false
+        runCatching { nodes[0].performScrollTo() }
+        rule.waitForIdle()
+        runCatching { nodes[0].performClick() }
+        rule.waitForIdle()
+        Thread.sleep(500)
+        return true
+    }
+
     private fun waitFor(tag: String, timeoutMs: Long = 20_000) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -145,7 +161,7 @@ class BottomNavTest {
 
         // The card on the home screen pushes lists directly, without the tab's popUpTo, so the
         // back stack looks different from the tab path.
-        if (!clickText("افتح القوائم")) clickText("Open lists")
+        if (!clickTextScrolled("افتح القوائم")) clickTextScrolled("Open lists")
         waitFor("screen_lists", 15_000)
         tap("nav_home")
         waitFor("screen_home")
