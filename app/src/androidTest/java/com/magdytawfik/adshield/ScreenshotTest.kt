@@ -46,6 +46,25 @@ class ScreenshotTest {
 
     /** The emulator's launcher ANRs under software rendering; that dialog covers the app. */
     private fun dismissBlockingDialog() {
+        // Notification permission prompt (Arabic or English), shown right after onboarding.
+        val permissionIds = listOf(
+            "com.android.permissioncontroller:id/permission_allow_button",
+            "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
+        )
+        for (id in permissionIds) {
+            device.findObject(By.res(id))?.let {
+                runCatching { it.click() }
+                device.waitForIdle()
+                Thread.sleep(400)
+            }
+        }
+        for (label in listOf("سماح", "السماح", "Allow")) {
+            device.findObject(By.text(label))?.let {
+                runCatching { it.click() }
+                device.waitForIdle()
+                Thread.sleep(400)
+            }
+        }
         val anr = device.findObject(By.textContains("isn't responding"))
             ?: device.findObject(By.textContains("لا يستجيب"))
         if (anr != null) {
@@ -132,6 +151,39 @@ class ScreenshotTest {
         Thread.sleep(2500)
     }
 
+    /** Turns protection on through the real consent flow so the shot shows the app working. */
+    private fun startProtection() {
+        val engine = EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
+            .filterEngine()
+        val deadline = System.currentTimeMillis() + 90_000
+        while (System.currentTimeMillis() < deadline && engine.stats().lists == 0) {
+            Thread.sleep(500)
+        }
+        println("ADSHIELD_TEST lists=${engine.stats().lists} domains=${engine.stats().blockedDomains}")
+
+        val consent = android.net.VpnService.prepare(context)
+        if (consent != null) {
+            context.startActivity(consent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            val ok = device.wait(Until.findObject(By.res("android:id/button1")), 15_000)
+                ?: device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)ok|allow|موافق|سماح|السماح"))), 5_000)
+            runCatching { ok?.click() }
+            device.waitForIdle()
+            Thread.sleep(1_500)
+        }
+        context.startForegroundService(
+            android.content.Intent(context, com.magdytawfik.adshield.vpn.AdShieldVpnService::class.java)
+                .setAction(com.magdytawfik.adshield.vpn.AdShieldVpnService.ACTION_START)
+        )
+        val runningDeadline = System.currentTimeMillis() + 25_000
+        while (System.currentTimeMillis() < runningDeadline &&
+            com.magdytawfik.adshield.vpn.VpnStatus.snapshot.value.state != com.magdytawfik.adshield.vpn.VpnStatus.State.RUNNING
+        ) {
+            Thread.sleep(400)
+        }
+        println("ADSHIELD_TEST vpn=${com.magdytawfik.adshield.vpn.VpnStatus.snapshot.value.state}")
+        Thread.sleep(2_500)
+    }
+
     @Test
     fun captureEveryScreen() {
         shot("01-onboarding")
@@ -143,6 +195,7 @@ class ScreenshotTest {
         dismissSystemDialogs()
 
         runCatching { seedStats() }
+        runCatching { startProtection() }
 
         device.waitForIdle()
         Thread.sleep(1200)
