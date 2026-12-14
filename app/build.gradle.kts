@@ -115,6 +115,10 @@ dependencies {
     implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // WireGuard core for VPN mode. The library is Apache-2.0, wireguard-go underneath is MIT, and
+    // its own VpnService is merged into our manifest: only one VPN can be up at a time, which is
+    // why VPN mode and protection mode are exclusive in the UI.
+    implementation("com.wireguard.android:tunnel:1.0.20260102")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
