@@ -18,11 +18,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.magdytawfik.adshield.R
+import com.magdytawfik.adshield.ui.components.IconBadge
 import com.magdytawfik.adshield.ui.components.KeyValueRow
 import com.magdytawfik.adshield.ui.components.MetricBlock
 import com.magdytawfik.adshield.ui.components.ShieldCard
@@ -203,6 +207,55 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // The VPN as a tool with its own switch. It is the same tunnel the dial controls, but
+        // named: he asked for a VPN button, and hiding it inside the dial made it look like the
+        // app had none. The note is part of the card on purpose -- a switch labelled VPN that does
+        // not say what it does would let him believe his traffic is hidden, and it is not.
+        ShieldCard(modifier = Modifier.testTag("vpn_card")) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconBadge(
+                    icon = Icons.Filled.Lock,
+                    tint = if (running) colors.running else colors.muted
+                )
+                Spacer(Modifier.size(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.vpn_card_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            if (running) R.string.vpn_card_on else R.string.vpn_card_off
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (running) colors.running else colors.muted
+                    )
+                }
+                Switch(
+                    checked = running,
+                    onCheckedChange = { viewModel.toggleProtection() },
+                    enabled = vpnState.state != VpnStatus.State.CONNECTING,
+                    modifier = Modifier.testTag("vpn_switch"),
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                    )
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.vpn_card_note),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted
+            )
         }
 
         Spacer(Modifier.height(14.dp))

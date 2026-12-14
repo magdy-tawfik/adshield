@@ -156,6 +156,11 @@
     <string name="action_forward">تقدّم</string>
     <string name="action_stop">إيقاف</string>
 
+    <string name="vpn_card_title">VPN</string>
+    <string name="vpn_card_on">شغّال — بيفلتر DNS على جهازك</string>
+    <string name="vpn_card_off">متوقف — شغّله من السويتش</string>
+    <string name="vpn_card_note">نفق محلي جوّا جهازك بس: مفيش سيرفر برّه، ومش بيخفي عنوانك ولا بيشفّر باقي الترافيك — بيفلتر استعلامات DNS.</string>
+
     <string name="tab_home">الرئيسية</string>
     <string name="tab_lists">القوائم</string>
     <string name="tab_stats">الإحصائيات</string>

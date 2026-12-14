@@ -83,6 +83,12 @@ else
   echo "missing 09-quick-settings"
 fi
 
+echo "== VPN card: its own switch must move the tunnel =="
+adb shell appops set "$PKG" ACTIVATE_VPN allow || true
+adb shell am instrument -w -e class com.magdytawfik.adshield.VpnCardTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/vpn-card-test.txt 2>&1 || true
+tail -8 evidence/vpn-card-test.txt
+
 echo "== bottom navigation: every tab must come back home =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.BottomNavTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/nav-test.txt 2>&1 || true
@@ -149,6 +155,12 @@ else
   echo "quick-toggle: FAILED, see evidence/quick-test.txt"
   QUICK_FAILED=1
 fi
+if grep -q "^OK (" evidence/vpn-card-test.txt; then
+  echo "vpn-card: switch moves the tunnel"
+else
+  echo "vpn-card: FAILED, see evidence/vpn-card-test.txt"
+  VPN_CARD_FAILED=1
+fi
 if grep -q "^OK (" evidence/nav-test.txt; then
   echo "bottom-nav: every tab returns home"
 else
@@ -162,6 +174,10 @@ else
 fi
 
 test -f evidence/04-home.png
+if [ "${VPN_CARD_FAILED:-0}" = "1" ]; then
+  echo "failing the job: the VPN card did not move the tunnel"
+  exit 1
+fi
 if [ "${NAV_FAILED:-0}" = "1" ]; then
   echo "failing the job: the bottom navigation did not return home"
   exit 1
