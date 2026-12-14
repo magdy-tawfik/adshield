@@ -22,21 +22,6 @@ sleep 2
 adb shell "setprop persist.sys.locale ar-EG; setprop ctl.restart zygote" >/dev/null 2>&1 || true
 sleep 20
 
-echo "== screenshots from the running app =="
-adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
-  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
-tail -8 evidence/screenshot-test.txt
-
-for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 06-stats 07-browser 08-settings 09-home-after; do
-  adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
-  if file "evidence/$shot.png" | grep -q "PNG image"; then
-    echo "captured $shot"
-  else
-    rm -f "evidence/$shot.png"
-    echo "missing $shot"
-  fi
-done
-
 echo "== runtime DNS blocking check =="
 adb shell appops set "$PKG" ACTIVATE_VPN allow || true
 adb shell am instrument -w -e class com.magdytawfik.adshield.VpnRuntimeTest \
@@ -62,6 +47,21 @@ wait $INSTR_PID || true
 cat evidence/ping-blocked.txt
 cat evidence/ping-allowed.txt
 tail -12 evidence/vpn-test.txt
+
+echo "== screenshots from the running app =="
+adb shell am instrument -w -e class com.magdytawfik.adshield.ScreenshotTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/screenshot-test.txt 2>&1 || true
+tail -8 evidence/screenshot-test.txt
+
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 06-stats 07-browser 08-settings 09-home-after; do
+  adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
+  if file "evidence/$shot.png" | grep -q "PNG image"; then
+    echo "captured $shot"
+  else
+    rm -f "evidence/$shot.png"
+    echo "missing $shot"
+  fi
+done
 
 adb logcat -d -s AndroidRuntime > evidence/runtime.txt 2>&1 || true
 

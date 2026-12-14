@@ -79,9 +79,9 @@ fun ShieldGauge(
             }
             // Inner shield, drawn from proportions so it scales with the gauge.
             val cx = size.width / 2f
-            val top = size.height * 0.30f
-            val bottom = size.height * 0.72f
-            val halfWidth = size.width * 0.13f
+            val top = size.height * 0.22f
+            val bottom = size.height * 0.52f
+            val halfWidth = size.width * 0.105f
             val shield = Path().apply {
                 moveTo(cx, top)
                 lineTo(cx + halfWidth, top + size.height * 0.045f)
@@ -96,7 +96,7 @@ fun ShieldGauge(
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(top = 46.dp)
+            modifier = Modifier.padding(top = 96.dp)
         ) {
             Text(
                 text = primaryText,
