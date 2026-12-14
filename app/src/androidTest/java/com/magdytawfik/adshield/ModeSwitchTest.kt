@@ -44,10 +44,37 @@ class ModeSwitchTest {
         return FileInputStream(fd.fileDescriptor).use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    /** True when the ad domain comes back as loopback, which is what the DNS filter does. */
-    private fun adDomainBlocked(): Boolean {
-        val output = shell("ping -c 1 -W 3 doubleclick.net")
-        return output.contains("(127.0.0.1)") || output.contains("(0.0.0.0)")
+    private fun engineDomains(): Int = try {
+        entryPoint().filterEngine().stats().blockedDomains
+    } catch (error: Exception) {
+        -1
+    }
+
+    /** One fresh DNS query. Nothing is cached, so a stale answer cannot pass for protection. */
+    private fun dnsAnswer(host: String): String = shell("ping -c 1 -W 3 $host")
+
+    private fun answerIsBlocked(output: String): Boolean =
+        output.contains("(127.0.0.1)") || output.contains("(0.0.0.0)")
+
+    private fun adDomainBlockedNow(): Boolean = answerIsBlocked(dnsAnswer("doubleclick.net"))
+
+    /**
+     * Waits, bounded, for a settled state: the engine must report rules loaded and a fresh query
+     * must come back as loopback. The tunnel reports RUNNING before the compiled lists finish
+     * building, so a single immediate query measures that gap rather than the protection.
+     */
+    private fun awaitBlocking(timeoutMs: Long = 25_000): Pair<Boolean, String> {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var last = ""
+        while (System.currentTimeMillis() < deadline) {
+            val domains = engineDomains()
+            if (domains > 0) {
+                last = dnsAnswer("doubleclick.net")
+                if (answerIsBlocked(last)) return true to "domains=$domains"
+            }
+            Thread.sleep(500)
+        }
+        return false to "domains=${engineDomains()} lastAnswer=${last.trim()}"
     }
 
     private fun peerReachable(): Boolean {
@@ -102,7 +129,8 @@ class ModeSwitchTest {
         startLocal()
         dumpState("after-local-start")
         assertTrue("local protection never came up: local=${VpnStatus.snapshot.value.state} msg=${VpnStatus.snapshot.value.message} ${WireGuardTunnel.diagnostics()} prepare=${entryPoint().vpnController().consentIntent() != null}", VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING)
-        assertTrue("local filter did not block a known ad domain", adDomainBlocked())
+        val firstCheck = awaitBlocking()
+        assertTrue("local filter did not block a known ad domain: ${firstCheck.second}", firstCheck.first)
         assertTrue("the test peer was reachable while only the filter ran", !peerReachable())
         android.util.Log.i("ADSHIELD", "SWITCH phase1 local=blocking peer=unreachable")
 
@@ -112,7 +140,7 @@ class ModeSwitchTest {
         assertTrue("the tunnel did not come up", WireGuardTunnel.connect(context, testConfig))
         Thread.sleep(2500)
         assertTrue("the peer was unreachable with the tunnel up", peerReachable())
-        assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlocked())
+        assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlockedNow())
         android.util.Log.i("ADSHIELD", "SWITCH phase2 tunnel=up peer=reachable local_filter=out")
 
         // And back: drop the tunnel, wait for it to release the slot, then start the filter again.
@@ -123,7 +151,8 @@ class ModeSwitchTest {
         dumpState("after-switch-back")
         Thread.sleep(1500)
         assertTrue("the peer still answered after switching back", !peerReachable())
-        assertTrue("local DNS blocking did not resume after switching back", adDomainBlocked())
+        val backCheck = awaitBlocking()
+        assertTrue("local DNS blocking did not resume after switching back: ${backCheck.second}", backCheck.first)
         android.util.Log.i("ADSHIELD", "SWITCH phase3 local=blocking peer=unreachable")
         Unit
     }

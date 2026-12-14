@@ -155,14 +155,14 @@
     <string name="vpn_local_failed">Local protection did not start. Try the big dial.</string>
     <string name="wg_title">WireGuard config</string>
     <string name="wg_paste_title">Paste the config</string>
-    <string name="wg_paste_sub">The config your server or your provider gave you.</string>
+    <string name="wg_paste_sub">The config your server or your provider gave you. What you put here is read and checked, and nothing is saved until you press check and save.</string>
     <string name="wg_hint">[Interface] … [Peer] …</string>
     <string name="wg_save">Check and save</string>
     <string name="wg_open_file">Open a .conf file</string>
     <string name="wg_saved">Saved.</string>
     <string name="wg_stored_title">Saved config</string>
     <string name="wg_none">No config saved yet.</string>
-    <string name="wg_note">The config is stored encrypted on your phone and is never sent anywhere else. Keys are not shown on screen or written to the log.</string>
+    <string name="wg_note">This is a summary of the saved config only: the peer and the number of addresses. The keys themselves are never shown on screen or written to the log. The whole config is stored encrypted on your phone and is never sent anywhere else.</string>
     <string name="vpn_card_on">On - local tunnel, not a remote connection</string>
     <string name="vpn_card_off">Off - local tunnel, not a remote connection</string>
     <string name="vpn_card_note">A local tunnel inside your phone only: no server outside, it does not hide your address and does not encrypt the rest of your traffic - it filters DNS requests.</string>

@@ -101,7 +101,12 @@ fun HomeScreen(
         VpnStatus.State.STOPPED -> stringResource(R.string.status_stopped)
     }
 
+    // The tunnel comes up before the compiled lists finish building. Calling that "protection is
+    // on" would be a claim the app cannot back yet, so the gap has its own state.
+    val rulesReady = listState.blockedDomains > 0
     val modeStatus = when {
+        tunnelMode == AppSettings.TUNNEL_LOCAL && running && !rulesReady ->
+            stringResource(R.string.status_loading_rules)
         tunnelMode == AppSettings.TUNNEL_VPN && wgUp -> stringResource(R.string.vpn_state_up)
         tunnelMode == AppSettings.TUNNEL_VPN &&
             wireGuard.state == com.magdytawfik.adshield.vpn.WireGuardTunnel.State.CONNECTING ->

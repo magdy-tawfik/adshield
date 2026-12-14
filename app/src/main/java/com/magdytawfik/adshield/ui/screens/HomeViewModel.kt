@@ -118,8 +118,10 @@ class HomeViewModel @Inject constructor(
             if (mode == AppSettings.TUNNEL_VPN) {
                 val config = settings.current.wireGuardConfig
                 if (config.isBlank()) {
+                    // The card renders the missing-config banner and the import button from this
+                    // flag, so setting an error message as well printed the same sentence twice.
                     _needsConfig.value = true
-                    _modeError.value = appContext.getString(com.magdytawfik.adshield.R.string.vpn_missing_config)
+                    _modeError.value = null
                     return@launch
                 }
                 _needsConfig.value = false
