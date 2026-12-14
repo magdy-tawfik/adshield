@@ -208,6 +208,11 @@ object ListSources {
         category = ListSource.Category.ANNOYANCES
     )
 
+    // STALENESS WATCH: BlocklistProject's redirect.txt has not changed since 2026-07-06, and the
+    // whole repo has been quiet since 2026-07-20. It still contributes 108,685 domains that no
+    // other shipped list carries, so it stays, but revisit it if it is still cold in a few months.
+    // The only current alternative is HaGeZi's urlshortener list, which blocks bit.ly and t.co and
+    // would break real links, so it is not a drop-in replacement.
     val ANNOY_REDIRECTS = ListSource(
         id = "annoy_redirects",
         nameAr = "تحويلات ومختصرات إعلانية",
