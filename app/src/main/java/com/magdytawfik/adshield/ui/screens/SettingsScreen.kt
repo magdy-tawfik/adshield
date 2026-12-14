@@ -87,6 +87,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .testTag("screen_settings")
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {

@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -159,7 +160,12 @@ fun WhitelistScreen(
     var domainInput by remember { mutableStateOf("") }
     var appQuery by remember { mutableStateOf("") }
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("screen_whitelist")
+            .padding(horizontal = 20.dp)
+    ) {
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.whitelist_title),

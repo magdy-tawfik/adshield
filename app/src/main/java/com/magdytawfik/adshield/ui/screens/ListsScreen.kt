@@ -110,6 +110,7 @@ fun ListsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .testTag("screen_lists")
             .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

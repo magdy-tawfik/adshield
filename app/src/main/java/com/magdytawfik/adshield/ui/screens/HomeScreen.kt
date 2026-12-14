@@ -95,6 +95,7 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .testTag("screen_home")
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
     ) {
