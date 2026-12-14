@@ -65,9 +65,11 @@ class AdShieldWidgetProvider : AppWidgetProvider() {
                 "setBackgroundResource",
                 if (on) R.drawable.widget_bg_on else R.drawable.widget_bg_off
             )
-            views.setInt(
+            // An ImageView, not a plain View: RemoteViews only inflates a whitelist of classes
+            // and android.view.View is not on it, which the emulator test caught as an
+            // InflateException that would have hit the launcher too.
+            views.setImageViewResource(
                 R.id.widget_dot,
-                "setBackgroundResource",
                 if (on) R.drawable.widget_dot_on else R.drawable.widget_dot_off
             )
 

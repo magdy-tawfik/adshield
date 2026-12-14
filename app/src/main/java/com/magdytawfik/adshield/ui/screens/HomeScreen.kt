@@ -119,6 +119,32 @@ fun HomeScreen(
             StatusPill(text = statusText, color = statusColor)
         }
 
+        // The resolver names the endpoint it could not reach, so a broken custom server is
+        // visible instead of looking like "ads are suddenly getting through".
+        vpnState.resolverFailure?.let { failure ->
+            Spacer(Modifier.height(14.dp))
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = colors.stopped.copy(alpha = 0.12f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("resolver_warning")
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_resolver_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.stopped
+                    )
+                    Text(
+                        text = failure,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.stopped
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(20.dp))
 
         Box(

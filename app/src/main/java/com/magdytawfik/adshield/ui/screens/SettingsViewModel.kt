@@ -3,6 +3,7 @@ package com.magdytawfik.adshield.ui.screens
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.magdytawfik.adshield.R
 import com.magdytawfik.adshield.data.AppSettings
 import com.magdytawfik.adshield.data.SettingsRepository
 import com.magdytawfik.adshield.lists.ListRepository
@@ -38,6 +39,33 @@ class SettingsViewModel @Inject constructor(
     fun setAutoUpdateHours(hours: Int) = viewModelScope.launch {
         settings.setAutoUpdateHours(hours)
         ListRepository.scheduleUpdates(context, hours)
+    }
+
+    /**
+     * Checks a DoH endpoint against a real DNS query before saving it, so a typo cannot leave the
+     * phone with no working resolver.
+     */
+    fun saveCustomDoh(url: String, onResult: (Boolean, String) -> Unit) = viewModelScope.launch {
+        if (url.isBlank()) {
+            settings.setCustomDohUrl("")
+            settings.setCustomDohAddresses("")
+            vpn.restart()
+            onResult(true, context.getString(R.string.settings_doh_cleared))
+            return@launch
+        }
+        val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.magdytawfik.adshield.vpn.DohValidator.check(url)
+        }
+        when (result) {
+            is com.magdytawfik.adshield.vpn.DohValidator.Result.Ok -> {
+                settings.setCustomDohUrl(result.endpoint)
+                settings.setCustomDohAddresses(result.addresses.joinToString(","))
+                vpn.restart()
+                onResult(true, context.getString(R.string.settings_doh_ok))
+            }
+            is com.magdytawfik.adshield.vpn.DohValidator.Result.Failed ->
+                onResult(false, context.getString(R.string.settings_doh_failed, result.reason))
+        }
     }
 
     fun setAllowPlainDns(enabled: Boolean) = viewModelScope.launch {

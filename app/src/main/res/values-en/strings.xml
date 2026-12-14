@@ -177,4 +177,13 @@
     <string name="settings_quick_tile_added">Added to Quick Settings</string>
     <string name="settings_quick_widget_hint">Widget: long-press the home screen, Widgets, AdShield</string>
     <string name="settings_quick_old_android">On this Android version the tile is added by hand from the Quick Settings panel</string>
+
+    <string name="settings_custom_doh">Custom DoH server</string>
+    <string name="settings_custom_doh_hint">https://dns.nextdns.io/xxxx, tried before the default</string>
+    <string name="settings_doh_check">Check and save</string>
+    <string name="settings_doh_clear">Clear</string>
+    <string name="settings_doh_ok">The server answered a DNS query, saved</string>
+    <string name="settings_doh_failed">Cannot use it: %1$s</string>
+    <string name="settings_doh_cleared">Back to the default Cloudflare server</string>
+    <string name="home_resolver_title">DNS server is not answering</string>
 </resources>

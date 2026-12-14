@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -142,6 +143,61 @@ fun SettingsScreen(
                 checked = settings.allowPlainDns,
                 onCheckedChange = { viewModel.setAllowPlainDns(it) }
             )
+
+            Spacer(Modifier.height(10.dp))
+            var dohInput by remember(settings.customDohUrl) {
+                mutableStateOf(settings.customDohUrl)
+            }
+            var dohStatus by remember { mutableStateOf<String?>(null) }
+            var dohOk by remember { mutableStateOf(true) }
+
+            OutlinedTextField(
+                value = dohInput,
+                onValueChange = { dohInput = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("custom_doh_field"),
+                singleLine = true,
+                label = { Text(stringResource(R.string.settings_custom_doh)) },
+                placeholder = { Text(stringResource(R.string.settings_custom_doh_hint)) },
+                textStyle = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(
+                    text = stringResource(R.string.settings_doh_check),
+                    modifier = Modifier.weight(1f),
+                    filled = true,
+                    onClick = {
+                        dohStatus = null
+                        viewModel.saveCustomDoh(dohInput) { ok, message ->
+                            dohOk = ok
+                            dohStatus = message
+                        }
+                    }
+                )
+                if (settings.customDohUrl.isNotBlank()) {
+                    PillButton(
+                        text = stringResource(R.string.settings_doh_clear),
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            dohInput = ""
+                            viewModel.saveCustomDoh("") { ok, message ->
+                                dohOk = ok
+                                dohStatus = message
+                            }
+                        }
+                    )
+                }
+            }
+            dohStatus?.let { message ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (dohOk) colors.running else colors.stopped
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))

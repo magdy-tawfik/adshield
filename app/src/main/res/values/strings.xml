@@ -190,4 +190,13 @@
     <string name="settings_quick_tile_added">تم — الزر بقى في الإعدادات السريعة</string>
     <string name="settings_quick_widget_hint">والويدجت: اضغط مطول على الشاشة الرئيسية ← الودجات ← AdShield</string>
     <string name="settings_quick_old_android">الزر بيتضاف يدوياً من لوحة الإعدادات السريعة على النسخة دي من أندرويد</string>
+
+    <string name="settings_custom_doh">خادم DoH مخصص</string>
+    <string name="settings_custom_doh_hint">https://dns.nextdns.io/xxxx — بيتجرّب قبل الافتراضي</string>
+    <string name="settings_doh_check">تحقّق واحفظ</string>
+    <string name="settings_doh_clear">امسح</string>
+    <string name="settings_doh_ok">الخادم رد على استعلام DNS — اتحفظ</string>
+    <string name="settings_doh_failed">مش هينفع: %1$s</string>
+    <string name="settings_doh_cleared">رجعنا لخادم Cloudflare الافتراضي</string>
+    <string name="home_resolver_title">خادم DNS مش بارد</string>
 </resources>
