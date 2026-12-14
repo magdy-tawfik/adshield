@@ -129,3 +129,9 @@ app/src/main/java/com/magdytawfik/adshield/
 - الكود: GPL-3.0 (انظر `LICENSE`).
 - القوائم: AdGuard (GPL-3.0)، EasyList/EasyPrivacy (CC BY-SA 3.0)، StevenBlack (MIT)، HaGeZi (GPL-3.0)، Peter Lowe's، ShadowWhisperer.
 - الخط: IBM Plex Sans Arabic (SIL OFL 1.1).
+
+## Third-party code
+
+- WireGuard tunnel library (`com.wireguard.android:tunnel`), Apache-2.0, vendored as a file
+  dependency in `app/libs` with its licence and provenance recorded there. It bundles wireguard-go,
+  which is MIT.
