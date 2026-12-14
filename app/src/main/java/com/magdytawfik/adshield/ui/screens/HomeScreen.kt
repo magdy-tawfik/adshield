@@ -70,6 +70,8 @@ fun HomeScreen(
         viewModel.onConsentResult(result.resultCode == android.app.Activity.RESULT_OK)
     }
 
+    LaunchedEffect(Unit) { viewModel.refreshTotals() }
+
     LaunchedEffect(consentRequest) {
         consentRequest?.let { launcher.launch(it) }
     }

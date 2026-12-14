@@ -308,7 +308,12 @@ private fun AppRow(packageName: String, count: Int, fraction: Float) {
 @Composable
 private fun WeeklyBars(series: List<DailyStatsEntity>) {
     val colors = adShieldColors
-    val values = if (series.isEmpty()) List(7) { 0 } else series.map { it.blockedCount }
+    val byDay = series.associateBy { it.day }
+    val formatter = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+    val values = (6 downTo 0).map { offset ->
+        val day = formatter.format(java.util.Date(System.currentTimeMillis() - offset * 86_400_000L))
+        byDay[day]?.blockedCount ?: 0
+    }
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
     Canvas(modifier = Modifier.fillMaxWidth().height(110.dp)) {
         val count = values.size.coerceAtLeast(1)

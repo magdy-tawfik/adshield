@@ -302,8 +302,8 @@ fun BrowserScreen(viewModel: BrowserViewModel = hiltViewModel()) {
                     modifier = Modifier.weight(1f)
                 ) {
                     TextField(
-                        value = addressText,
-                        onValueChange = { addressText = it },
+                        value = "\u200E" + addressText,
+                        onValueChange = { addressText = it.removePrefix("\u200E") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.browser_address_hint)) },
