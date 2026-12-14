@@ -202,6 +202,20 @@ fun ListsScreen(
         }
 
         section(
+            titleRes = R.string.lists_section_annoyances,
+            subtitleRes = R.string.lists_section_annoyances_sub
+        )
+        items(grouped[ListSource.Category.ANNOYANCES].orEmpty(), key = { it.source.id }) { stat ->
+            ListCard(
+                stat = stat,
+                enabled = stat.source.id in enabledIds,
+                downloaded = stat.domains > 0,
+                updating = state.updating,
+                accent = colors.stopped
+            ) { checked -> viewModel.setEnabled(stat.source.id, checked) }
+        }
+
+        section(
             titleRes = R.string.lists_section_extended,
             subtitleRes = R.string.lists_section_extended_sub
         )

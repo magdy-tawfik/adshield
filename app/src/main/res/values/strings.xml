@@ -165,6 +165,8 @@
     <string name="lists_section_ads">قوائم الإعلانات</string>
     <string name="lists_section_trackers">أدوات التتبع</string>
     <string name="lists_section_trackers_sub">دومينات التتبع والتحليل — بتتحجب لكل التطبيقات على الجهاز، مش للمتصفح بس</string>
+    <string name="lists_section_annoyances">نوافذ منبثقة وإزعاجات</string>
+    <string name="lists_section_annoyances_sub">بيمنع الدومينات اللي بتفتح نوافذ منبثقة وتحوّلك لموقع تاني. النافذة اللي الموقع نفسه بيفتحها من دومينه مش بتتحجب هنا.</string>
     <string name="lists_section_ads_sub">شغالة من أول تثبيت، مدمجة في التطبيق</string>
     <string name="lists_section_extended">قوائم موسّعة</string>
     <string name="lists_section_extended_sub">أكبر وأقوى، بتتحمّل أول مرة تشغّلها</string>

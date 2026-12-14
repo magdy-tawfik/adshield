@@ -264,4 +264,47 @@ class ListFormatTest {
         assertFalse("a path-scoped block says nothing about the whole domain", engine.isBlocked("example.com"))
     }
 
+    @Test
+    fun annoyanceListsBlockPopupAndRedirectDomainsAndLeaveRealSitesAlone() {
+        val engine = engineOf(
+            "src/main/assets/lists/popup_hosts.txt" to ListSources.ANNOY_POPUP,
+            "src/main/assets/lists/fanboy_annoyance.txt" to ListSources.ANNOY_FANBOY
+        )
+
+        // Pop-up networks and push-notification vendors, i.e. the domains that open windows or
+        // bounce the user somewhere else.
+        val annoying = listOf(
+            "popcash.net",
+            "propellerclick.com",
+            "adfractal.com",
+            "popmyads.com",
+            "hilltopads.net",
+            "mgid.com",
+            "runative-syndicate.com",
+            "notix.io",
+            "sendpulse.com"
+        )
+        for (host in annoying) {
+            assertTrue("annoyance lists should block $host", engine.isBlocked(host))
+        }
+
+        val normal = listOf(
+            "google.com",
+            "youtube.com",
+            "wikipedia.org",
+            "github.com",
+            "whatsapp.com",
+            "netflix.com",
+            "amazon.com",
+            "reddit.com"
+        )
+        for (host in normal) {
+            assertFalse("annoyance lists must not block $host", engine.isBlocked(host))
+        }
+        assertTrue(
+            "the annoyance lists look too small: ${engine.stats().blockedDomains}",
+            engine.stats().blockedDomains > 1_500
+        )
+    }
+
 }

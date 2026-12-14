@@ -152,6 +152,8 @@
     <string name="lists_section_ads">Ad lists</string>
     <string name="lists_section_trackers">Trackers</string>
     <string name="lists_section_trackers_sub">Tracking and analytics domains, blocked for every app on the device, not just pages</string>
+    <string name="lists_section_annoyances">Pop-ups and annoyances</string>
+    <string name="lists_section_annoyances_sub">Blocks the domains that serve pop-ups and redirects. A pop-up a site opens from its own domain cannot be stopped at DNS level.</string>
     <string name="lists_section_ads_sub">Bundled and on from the first launch</string>
     <string name="lists_section_extended">Extended lists</string>
     <string name="lists_section_extended_sub">Bigger and stronger; downloaded the first time you switch them on</string>

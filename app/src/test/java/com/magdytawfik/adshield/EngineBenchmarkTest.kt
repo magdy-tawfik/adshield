@@ -76,31 +76,26 @@ class EngineBenchmarkTest {
 
     @Test
     fun shippedListsCompileQuickly() {
-        val files = listOf(
-            "adguard.txt" to ListSources.ADGUARD_DNS,
-            "stevenblack.txt" to ListSources.STEVEN_BLACK,
-            "easylist.txt" to ListSources.EASYLIST,
-            "easyprivacy.txt" to ListSources.EASYPRIVACY,
-            "adguard_mobile.txt" to ListSources.ADGUARD_MOBILE,
-            "mobile_sdk.txt" to ListSources.MOBILE_SDK,
-            "adult.txt" to ListSources.ADULT
-        )
+        // Driven by ListSources, so a list added to the app is measured here without touching
+        // the test: what ships is what gets timed.
+        val bundled = ListSources.all.filter { it.bundledAsset != null }
         val builder = FilterSnapshot.Builder()
         val startedAt = System.nanoTime()
         var bytes = 0L
-        for ((name, source) in files) {
-            val file = File("src/main/assets/lists/$name")
-            assertTrue("$name missing", file.exists())
+        for (source in bundled) {
+            val file = File("src/main/assets/lists/${source.bundledAsset}")
+            assertTrue("${source.bundledAsset} missing", file.exists())
             bytes += file.length()
             builder.addList(ListParser.parse(file.bufferedReader(), source, 0L).compiled)
         }
         val snapshot = builder.build()
         val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
         println(
-            "BENCH shipped: ${files.size} lists, ${megabyte(bytes)} of text, " +
+            "BENCH shipped: ${bundled.size} lists, ${megabyte(bytes)} of text, " +
                 "${snapshot.blockedDomainCount} domains in ${elapsedMs}ms"
         )
         assertTrue("shipped lists took ${elapsedMs}ms to compile", elapsedMs < 30_000)
         assertTrue("expected a large rule set", snapshot.blockedDomainCount > 300_000)
     }
+
 }

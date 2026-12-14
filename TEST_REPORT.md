@@ -13,6 +13,7 @@
 | قائمة البالغين | HaGeZi NSFW (106,735 دومين): بتحجب pornhub/xvideos/xnxx/redtube/youporn/xhamster/onlyfans/chaturbate/stripchat/livejasmin، وبتسيب google/youtube/wikipedia/github/whatsapp/instagram/tiktok/netflix/amazon/reddit |
 | مطابقة الدومين الأب | دومين في القائمة بيحجب كل subdomain تحته: `google-analytics.com` بتحجب `ssl.` و `a.b.c.` منها |
 | الاستثناءات المقيّدة مش بتوقف الحجب | اختبار: `@@||doubleclick.net/ddm/$image,domain=...` و`@@||doubleclick.net^$third-party` مش بيسمحوا بالدومين، و`||host^$third-party` بتحجب الهوست |
+| قوائم النوافذ المنبثقة | اختبار على الملفات المدمجة: بتحجب popcash.net، propellerclick.com، adfractal.com، popmyads.com، hilltopads.net، mgid.com، runative-syndicate.com، notix.io، sendpulse.com، وبتسيب google/youtube/wikipedia/github/whatsapp/netflix/amazon/reddit. 2,037 دومين من القائمتين المدمجتين |
 | بناء فهرس مليون دومين | `EngineBenchmarkTest`: 460 ms للبناء، 17.6 MB heap، بحث 0.47 µs، 100,000 إصابة من 200,000 استعلام |
 | القوائم المدمجة كلها | 7 قوائم، 12.9 MB نص، 412,719 دومين، 484 ms |
 | الحجب وقت التشغيل على أندرويد حقيقي | على emulator Android 14: الـ VPN اشتغل (`OK (1 test)`)، واستعلامات من `adb shell ping` (من بره التطبيق، من خلال resolver النظام) رجّعت `127.0.0.1` لـ doubleclick.net، googleads.g.doubleclick.net، ads.vungle.com، api.applovin.com، sdk.ironsrc.com، api.pangle.io، unityads.unity3d.com — ورجّعت عنوان حقيقي لـ wikipedia.org (208.80.154.224) و example.com (172.66.147.243) |

@@ -21,8 +21,8 @@ data class ListSource(
 ) {
     enum class Format { HOSTS, ADBLOCK }
 
-    /** Ads, trackers, the bigger opt-in lists and adult content are kept apart in the UI. */
-    enum class Category { ADS, TRACKERS, EXTENDED, ADULT }
+    /** Ads, trackers, annoyances, the bigger opt-in lists and adult content are kept apart. */
+    enum class Category { ADS, TRACKERS, ANNOYANCES, EXTENDED, ADULT }
 
     val updatable: Boolean get() = url != null
 }
@@ -94,6 +94,45 @@ object ListSources {
         enabledByDefault = true,
         bundledAsset = "shadowwhisperer.txt",
         category = ListSource.Category.TRACKERS
+    )
+
+    /**
+     * Pop-ups and page annoyances. The browser is gone, so only the domains behind pop-ups and
+     * redirects can be stopped here -- what a site opens from its own domain is out of reach at
+     * DNS level and the UI says so. Counts below are the usable domain rules each list actually
+     * yields, measured, not the line count: Fanboy's list is 51k lines and 1,033 domains.
+     */
+    val ANNOY_POPUP = ListSource(
+        id = "annoy_popup",
+        nameAr = "نوافذ منبثقة وتحويلات",
+        nameEn = "AdGuard DNS Popup Hosts filter",
+        url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_59.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "popup_hosts.txt",
+        category = ListSource.Category.ANNOYANCES
+    )
+
+    val ANNOY_FANBOY = ListSource(
+        id = "annoy_fanboy",
+        nameAr = "إزعاجات الصفحات",
+        nameEn = "Fanboy's Annoyance List",
+        url = "https://easylist.to/easylist/fanboy-annoyance.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = "fanboy_annoyance.txt",
+        category = ListSource.Category.ANNOYANCES
+    )
+
+    val ANNOY_ADGUARD = ListSource(
+        id = "annoy_adguard",
+        nameAr = "إزعاجات (AdGuard)",
+        nameEn = "AdGuard Annoyances filter",
+        url = "https://filters.adtidy.org/extension/ublock/filters/14.txt",
+        format = ListSource.Format.ADBLOCK,
+        enabledByDefault = true,
+        bundledAsset = null,
+        category = ListSource.Category.ANNOYANCES
     )
 
     val ADGUARD_MOBILE = ListSource(
@@ -175,6 +214,7 @@ object ListSources {
     val all: List<ListSource> = listOf(
         ADGUARD_DNS, STEVEN_BLACK, EASYLIST, ADGUARD_MOBILE, MOBILE_SDK,
         EASYPRIVACY, PETER_LOWE, SHADOWWHISPERER,
+        ANNOY_POPUP, ANNOY_FANBOY, ANNOY_ADGUARD,
         HAGEZI_PRO_PLUS, OISD_BIG, ONEHOSTS_XTRA,
         ADULT
     )
