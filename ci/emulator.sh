@@ -63,6 +63,19 @@ for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-l
   fi
 done
 
+echo "== encrypted storage on disk =="
+adb exec-out run-as "$PKG" ls -l databases/ > evidence/storage.txt 2>&1
+adb exec-out run-as "$PKG" cat databases/adshield-stats.db 2>/dev/null | head -c 16 > evidence/db-header.bin || true
+if grep -qa "SQLite format 3" evidence/db-header.bin 2>/dev/null; then
+  echo "stats-db: PLAINTEXT SQLite header present (bad)" | tee -a evidence/storage.txt
+else
+  echo "stats-db: no SQLite header, file is ciphertext" | tee -a evidence/storage.txt
+fi
+adb exec-out run-as "$PKG" ls -l files/ >> evidence/storage.txt 2>&1
+echo "settings-blob first bytes:" >> evidence/storage.txt
+adb exec-out run-as "$PKG" cat files/adshield-settings.enc 2>/dev/null | head -c 12 | od -An -tx1 >> evidence/storage.txt 2>&1
+rm -f evidence/db-header.bin
+
 adb logcat -d -s AndroidRuntime > evidence/runtime.txt 2>&1 || true
 
 echo "== verdict =="
@@ -87,4 +100,10 @@ else
   echo "tunnel-reached-RUNNING: NO"
 fi
 grep "ADSHIELD_TEST" evidence/vpn-test.txt || true
+if grep -q "no SQLite header" evidence/storage.txt; then
+  echo "stats-db-encrypted: yes"
+else
+  echo "stats-db-encrypted: NO"
+fi
+
 test -f evidence/04-home.png
