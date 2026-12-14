@@ -88,15 +88,16 @@ fun AdShieldApp(
                             selected = currentRoute == tab.route,
                             onClick = {
                                 if (currentRoute != tab.route) {
-                                    // Pop back to the graph's start destination (home), saving the
-                                    // state of whatever was above it, so a tab tap always lands on
-                                    // that tab's root no matter how deep the user went.
+                                    // Pop everything above the start destination, then go to the
+                                    // tab. saveState/restoreState are deliberately NOT used: with
+                                    // a flat four-tab graph they save and restore each other's
+                                    // back stacks, so tapping الرئيسية could restore a stack that
+                                    // still had القوائم on top of it and appear to do nothing.
                                     navController.navigate(tab.route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                                            inclusive = false
                                         }
                                         launchSingleTop = true
-                                        restoreState = true
                                     }
                                 }
                             },

@@ -85,7 +85,7 @@ adb logcat -d -s AndroidRuntime > evidence/runtime.txt 2>&1 || true
 
 echo "== verdict =="
 BLOCKED_OK=0
-for host in doubleclick.net googleads.g.doubleclick.net ads.vungle.com api.applovin.com sdk.ironsrc.com api.pangle.io; do
+for host in doubleclick.net googleads.g.doubleclick.net ads.vungle.com api.applovin.com sdk.ironsrc.com api.pangle.io unityads.unity3d.com; do
   if grep -A1 -- "--- $host" evidence/ping-blocked.txt | grep -Eq "\((0\.0\.0\.0|127\.0\.0\.1)\)"; then
     echo "blocked-as-expected: $host"
     BLOCKED_OK=$((BLOCKED_OK + 1))
@@ -99,10 +99,10 @@ else
   echo "WARNING: wikipedia.org did not resolve to a real address"
 fi
 echo "blocked hosts confirmed: $BLOCKED_OK"
-if grep -q "tunnel running" evidence/vpn-test.txt; then
-  echo "tunnel-reached-RUNNING: yes"
+if grep -q "OK (1 test)" evidence/vpn-test.txt; then
+  echo "vpn-runtime-test: OK"
 else
-  echo "tunnel-reached-RUNNING: NO"
+  echo "vpn-runtime-test: FAILED"
 fi
 grep "ADSHIELD_TEST" evidence/vpn-test.txt || true
 if grep -q "^OK (" evidence/nav-test.txt; then
