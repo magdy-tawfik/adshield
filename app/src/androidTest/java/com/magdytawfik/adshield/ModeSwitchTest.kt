@@ -82,6 +82,20 @@ class ModeSwitchTest {
         return output.contains("1 received") || output.contains("1 packets received")
     }
 
+    /** Waits, bounded, for the peer to answer through the tunnel instead of assuming a sleep. */
+    private fun awaitPeer(timeoutMs: Long = 25_000): Pair<Boolean, String> {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var last = ""
+        while (System.currentTimeMillis() < deadline) {
+            last = shell("ping -c 1 -W 3 10.9.0.1")
+            if (last.contains("1 received") || last.contains("1 packets received")) {
+                return true to "ok"
+            }
+            Thread.sleep(700)
+        }
+        return false to "wg=${WireGuardTunnel.diagnostics()} last=${last.trim()}"
+    }
+
     private fun entryPoint(): AppEntryPoint =
         EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
 
@@ -142,8 +156,8 @@ class ModeSwitchTest {
         vpn.stop()
         vpn.awaitStopped()
         assertTrue("the tunnel did not come up", WireGuardTunnel.connect(context, testConfig))
-        Thread.sleep(2500)
-        assertTrue("the peer was unreachable with the tunnel up", peerReachable())
+        val peerUp = awaitPeer()
+        assertTrue("the peer was unreachable with the tunnel up: ${peerUp.second}", peerUp.first)
         assertTrue("the local filter was still in the path while the tunnel was up", !adDomainBlockedNow())
         android.util.Log.i("ADSHIELD", "SWITCH phase2 tunnel=up peer=reachable local_filter=out")
 
