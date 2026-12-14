@@ -90,7 +90,7 @@ tail -20 evidence/nav-test.txt
 
 # 09-quick-settings is captured from the shell above; pulling it here would overwrite it with
 # an empty file, because the app has no such file in its own storage.
-for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 06-stats 07-settings 08-home-after 10-widget-off 10-widget-on; do
+for shot in 01-onboarding 02-onboarding-2 03-onboarding-3 04-home 05-lists 05b-lists-trackers 05c-lists-extended 06-stats 07-settings 08-home-after 10-widget-off 10-widget-on; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null
   if file "evidence/$shot.png" | grep -q "PNG image"; then
     echo "captured $shot"

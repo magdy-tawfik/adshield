@@ -236,6 +236,15 @@ class ScreenshotTest {
         }
         shot("05b-lists-trackers")
 
+        // Down to the extended group, so the shot shows the threat feed and the big lists with
+        // their real counts instead of only the top of the page.
+        repeat(7) {
+            device.swipe(360, 1200, 360, 380, 20)
+            device.waitForIdle()
+            Thread.sleep(400)
+        }
+        shot("05c-lists-extended")
+
         clickBottomNav("الإحصائيات", "Stats")
         Thread.sleep(1200)
         shot("06-stats")
