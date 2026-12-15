@@ -23,6 +23,7 @@ import (
 func main() {
 	listenPort := flag.Int("port", 51820, "UDP port to listen on")
 	appPubHex := flag.String("app-pub", "", "the app's public key, hex, as wireguard-go expects it")
+	logLevel := flag.String("log-level", "error", "error or verbose; verbose logs every handshake packet")
 	flag.Parse()
 
 	if *appPubHex == "" {
@@ -36,7 +37,11 @@ func main() {
 		log.Fatalf("wgpeer: netstack: %v", err)
 	}
 
-	dev := device.NewDevice(tun, conn.NewDefaultBind(), device.NewLogger(device.LogLevelError, "wgpeer: "))
+	level := device.LogLevelError
+	if *logLevel == "verbose" {
+		level = device.LogLevelVerbose
+	}
+	dev := device.NewDevice(tun, conn.NewDefaultBind(), device.NewLogger(level, "wgpeer: "))
 	ipc := fmt.Sprintf(
 		"private_key=%s\nlisten_port=%d\npublic_key=%s\nallowed_ip=%s/32\n",
 		"2222222222222222222222222222222222222222222222222222222222222222",

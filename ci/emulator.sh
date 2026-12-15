@@ -98,11 +98,27 @@ else
 fi
 WGPEER_PID=""
 if [ -x /tmp/wgpeer ]; then
-  /tmp/wgpeer -port 51820 -app-pub 7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13 >> evidence/wgpeer.log 2>&1 &
+  /tmp/wgpeer -port 51820 -log-level verbose -app-pub 7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13 >> evidence/wgpeer.log 2>&1 &
   WGPEER_PID=$!
   sleep 3
 fi
 cat evidence/wgpeer.log
+
+# One controlled comparison before anything else touches the tunnel: the same peer, the same
+# config, once from a clean process and once straight after local protection held and released the
+# VPN slot. The markers go into the peer's own log so each case's handshake lines can be read.
+echo "=== CASE clean ===" >> evidence/wgpeer.log
+adb shell am instrument -w -e class com.magdytawfik.adshield.TunnelPathDiagnosticsTest#cleanStart \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/tunnel-path-clean.txt 2>&1 || true
+tail -6 evidence/tunnel-path-clean.txt
+grep -h "ADSHIELD_PATH\|CASE=" evidence/tunnel-path-clean.txt | tail -3
+echo "=== CASE transition ===" >> evidence/wgpeer.log
+adb shell am instrument -w -e class com.magdytawfik.adshield.TunnelPathDiagnosticsTest#afterLocalFilter \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/tunnel-path-transition.txt 2>&1 || true
+tail -6 evidence/tunnel-path-transition.txt
+grep -h "ADSHIELD_PATH\|CASE=" evidence/tunnel-path-transition.txt | tail -3
+echo "=== peer log for both cases ==="
+grep -n "CASE \|handshake\|Handshake\|keepalive\|Received\|Sending" evidence/wgpeer.log | tail -60
 
 echo "== tunnel traffic: real packets through a peer we control =="
 adb shell am instrument -w -e class com.magdytawfik.adshield.TunnelTrafficTest \

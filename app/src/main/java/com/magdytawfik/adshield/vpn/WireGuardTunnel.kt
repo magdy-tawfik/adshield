@@ -133,12 +133,14 @@ object WireGuardTunnel {
     fun diagnostics(): String {
         val names = runCatching { backend?.runningTunnelNames?.joinToString(",") }.getOrNull() ?: "?"
         val state = runCatching { tunnel?.let { backend?.getState(it)?.name } }.getOrNull() ?: "?"
-        val rx = runCatching {
+        val stats = runCatching {
             val b = backend
             val t = tunnel
-            if (b == null || t == null) -1L else b.getStatistics(t)?.totalRx() ?: -1L
-        }.getOrDefault(-1L)
-        return "wgState=${_snapshot.value.state} backend=$state running=$names rx=$rx"
+            if (b == null || t == null) null else b.getStatistics(t)
+        }.getOrNull()
+        val rx = stats?.totalRx() ?: -1L
+        val tx = stats?.totalTx() ?: -1L
+        return "wgState=${_snapshot.value.state} backend=$state running=$names tx=$tx rx=$rx"
     }
 
     suspend fun disconnect() = withContext(Dispatchers.IO) {
