@@ -8,7 +8,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import com.magdytawfik.adshield.di.AppEntryPoint
+import com.magdytawfik.adshield.vpn.VpnStatus
+import com.magdytawfik.adshield.vpn.WireGuardTunnel
+import dagger.hilt.android.EntryPointAccessors
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +83,74 @@ class UiModeSwitchTest {
         return true
     }
 
+    private fun entryPoint(): AppEntryPoint =
+        EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
+
+    private fun appOp(): String = shell("appops get ${context.packageName} ACTIVATE_VPN").trim()
+
+    private fun vpnLines(): String =
+        shell("dumpsys connectivity | grep -i vpn | head -4").trim().replace("\n", " ; ")
+
+    /** Every piece of text on screen, so a red run says what the user was looking at. */
+    private fun screenTexts(): String {
+        val file = File(context.filesDir, "window.xml")
+        return try {
+            device.dumpWindowHierarchy(file)
+            val xml = file.readText()
+            Regex("text=\"([^\"]{1,60})\"").findAll(xml)
+                .map { it.groupValues[1] }
+                .filter { it.isNotBlank() }
+                .take(20)
+                .joinToString(" | ")
+        } catch (error: Exception) {
+            "unreadable"
+        } finally {
+            file.delete()
+        }
+    }
+
+    /**
+     * Android asks for permission the first time any VPN service starts. The test accepts it the way
+     * a person would, and records that it happened, instead of assuming the emulator's app-op grant
+     * covered it.
+     */
+    private fun acceptSystemConsentIfShown(timeoutMs: Long = 12_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.pkg("com.android.vpndialogs"))) {
+                for (label in listOf("OK", "موافق", "Allow", "السماح")) {
+                    val button = device.findObject(By.text(label))
+                    if (button != null) {
+                        runCatching { button.click() }
+                        device.waitForIdle()
+                        Thread.sleep(500)
+                        return true
+                    }
+                }
+                val buttons = runCatching { device.findObjects(By.clazz("android.widget.Button")) }.getOrNull()
+                if (!buttons.isNullOrEmpty()) {
+                    runCatching { buttons.last().click() }
+                    device.waitForIdle()
+                    Thread.sleep(500)
+                    return true
+                }
+            }
+            Thread.sleep(300)
+        }
+        return false
+    }
+
+    /** Everything needed to tell "no service" from "no rules" from "no consent", in one line. */
+    private fun failureBundle(): String {
+        val engine = runCatching { entryPoint().filterEngine().stats().blockedDomains }.getOrDefault(-1)
+        val status = VpnStatus.snapshot.value
+        val vpnNetwork = runCatching { entryPoint().vpnController().anyVpnActive() }.getOrNull()
+        val pendingConsent = runCatching { entryPoint().vpnController().consentIntent() != null }.getOrNull()
+        return "vpnStatus=${status.state} vpnMsg=${status.message} wg=${WireGuardTunnel.snapshot.value.state} " +
+            "engineDomains=$engine vpnNetwork=$vpnNetwork pendingConsent=$pendingConsent " +
+            "appop=${appOp()} vpnLines=${vpnLines()} screen=${screenTexts()}"
+    }
+
     private fun shot(name: String) {
         runCatching { device.takeScreenshot(File(context.filesDir, "$name.png")) }
     }
@@ -142,15 +215,21 @@ class UiModeSwitchTest {
 
     /** Local protection has to be on and actually blocking before the first switch. */
     private fun ensureLocalBlocking(): String {
+        var consent = false
         if (!adDomainBlockedNow()) {
             assertTrue("the start control was not on screen", tap("gauge"))
+            consent = acceptSystemConsentIfShown()
         }
         val blocked = awaitBlocked(60_000)
-        assertTrue(
-            "local protection was not blocking before the first tap on VPN: ${blocked.second}",
-            blocked.first
-        )
-        return "local=blocking"
+        if (!blocked.first) {
+            shot("20-ui-start-failed")
+            assertTrue(
+                "local protection was not blocking before the first tap on VPN " +
+                    "(consentDialog=$consent): ${blocked.second} || ${failureBundle()}",
+                false
+            )
+        }
+        return "local=blocking consent=$consent"
     }
 
     private fun leg(name: String) {
