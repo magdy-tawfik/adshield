@@ -104,6 +104,20 @@ if [ -x /tmp/wgpeer ]; then
 fi
 cat evidence/wgpeer.log
 
+# The same switch, driven through the app's own mode selector, twice in one process: once from a
+# fresh start and once after the tunnel has already been used.
+echo "=== CASE ui-modeswitch ===" >> evidence/wgpeer.log
+adb shell am force-stop "$PKG" || true
+sleep 2
+adb shell am instrument -w -e class com.magdytawfik.adshield.UiModeSwitchTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/ui-mode-switch-test.txt 2>&1 || true
+tail -20 evidence/ui-mode-switch-test.txt
+for shot in 20-ui-mode-fresh-vpn 20-ui-mode-fresh-local 21-ui-mode-second-vpn 21-ui-mode-second-local; do
+  adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null || true
+done
+adb shell am force-stop "$PKG" || true
+sleep 2
+
 # The isolated run: the original mode-switch flow as the very first tunnel user of the session, in
 # a fresh process. If the forward path works here, this run also reaches the return-to-local DNS
 # assertion, and the same test is repeated later in the session as a comparison.

@@ -22,4 +22,7 @@ interface AppEntryPoint {
     fun listRepository(): ListRepository
     fun filterEngine(): FilterEngine
     fun vpnController(): VpnController
+
+    /** Test setup only: seeds the config the mode selector needs. No behaviour of its own. */
+    fun settingsRepository(): com.magdytawfik.adshield.data.SettingsRepository
 }
