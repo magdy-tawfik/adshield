@@ -104,6 +104,19 @@ if [ -x /tmp/wgpeer ]; then
 fi
 cat evidence/wgpeer.log
 
+# The isolated run: the original mode-switch flow as the very first tunnel user of the session, in
+# a fresh process. If the forward path works here, this run also reaches the return-to-local DNS
+# assertion, and the same test is repeated later in the session as a comparison.
+echo "=== CASE isolated-modeswitch ===" >> evidence/wgpeer.log
+adb shell am force-stop "$PKG" || true
+sleep 2
+adb shell am instrument -w -e class com.magdytawfik.adshield.ModeSwitchTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/mode-switch-isolated.txt 2>&1 || true
+tail -12 evidence/mode-switch-isolated.txt
+# Leave no VPN behind: the next case has to start from a device with no VPN at all.
+adb shell am force-stop "$PKG" || true
+sleep 2
+
 # One controlled comparison before anything else touches the tunnel: the same peer, the same
 # config, once from a clean process and once straight after local protection held and released the
 # VPN slot. The markers go into the peer's own log so each case's handshake lines can be read.

@@ -156,8 +156,15 @@ class ModeSwitchTest {
         vpn.stop()
         vpn.awaitStopped()
         assertTrue("the tunnel did not come up", WireGuardTunnel.connect(context, testConfig))
+        // Recorded at the moment of connect: whether a VPN network was still present, which is the
+        // difference the peer-side comparison turned up. It says nothing about who owns it.
+        val vpnNetworkAtConnect = vpn.anyVpnActive()
+        android.util.Log.i("ADSHIELD", "SWITCH phase2 connect vpnNetwork=$vpnNetworkAtConnect")
         val peerUp = awaitPeer()
-        assertTrue("the peer was unreachable with the tunnel up: ${peerUp.second}", peerUp.first)
+        assertTrue(
+            "the peer was unreachable with the tunnel up (vpnNetworkAtConnect=$vpnNetworkAtConnect): ${peerUp.second}",
+            peerUp.first
+        )
         // The peer answering is the traffic. This is the backend's own byte counter agreeing with
         // it, so "up" alone can never pass for a working tunnel.
         assertTrue(
