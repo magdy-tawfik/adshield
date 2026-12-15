@@ -112,7 +112,7 @@ sleep 2
 adb shell am instrument -w -e class com.magdytawfik.adshield.UiModeSwitchTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/ui-mode-switch-test.txt 2>&1 || true
 tail -20 evidence/ui-mode-switch-test.txt
-for shot in 20-ui-start-failed 19-ui-import-saved 20-ui-mode-fresh-vpn 20-ui-mode-fresh-local 21-ui-mode-second-vpn 21-ui-mode-second-local; do
+for shot in 20-ui-start-failed 19-ui-import-saved 22-ui-no-response-vpn 23-ui-no-response-local 20-ui-mode-fresh-vpn 20-ui-mode-fresh-local 21-ui-mode-second-vpn 21-ui-mode-second-local; do
   adb exec-out run-as "$PKG" cat "files/$shot.png" > "evidence/$shot.png" 2>/dev/null || true
 done
 adb shell am force-stop "$PKG" || true

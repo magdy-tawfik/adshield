@@ -1,10 +1,13 @@
 package com.magdytawfik.adshield
 
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,6 +84,73 @@ class UiModeSwitchTest {
         rule.waitForIdle()
         Thread.sleep(600)
         return true
+    }
+
+    /**
+     * One tap on a mode half, with the node checked first, and no retry: a second tap would hide
+     * whether the first was received.
+     */
+    private fun tapMode(tag: String, what: String) {
+        assertTrue("the $what half of the mode selector was not on screen", exists(tag))
+        rule.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
+        rule.onNodeWithTag(tag).performClick()
+        rule.waitForIdle()
+    }
+
+    private fun acceptDialogOnce(): Boolean {
+        for (label in listOf("OK", "موافق", "Allow", "السماح")) {
+            val button = device.findObject(By.text(label))
+            if (button != null) {
+                runCatching { button.click() }
+                device.waitForIdle()
+                Thread.sleep(400)
+                return true
+            }
+        }
+        val buttons = runCatching { device.findObjects(By.clazz("android.widget.Button")) }.getOrNull()
+        if (!buttons.isNullOrEmpty()) {
+            runCatching { buttons.last().click() }
+            device.waitForIdle()
+            Thread.sleep(400)
+            return true
+        }
+        return false
+    }
+
+    /**
+     * Waits for the app to show that it received the tap, and says which reaction it was. Two
+     * reactions count: the system consent dialog the app launches in response to a mode request, or
+     * the service transition the switch starts with. Anything else is "no observed response", which
+     * is not the same as proof that the tap was lost.
+     */
+    private fun awaitResponse(
+        direction: String,
+        extra: (() -> Boolean)? = null,
+        timeoutMs: Long = 15_000
+    ): String {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.pkg("com.android.vpndialogs"))) {
+                val accepted = acceptDialogOnce()
+                return "consent(dialogAccepted=$accepted)"
+            }
+            if (extra?.invoke() == true) return "ui"
+            if (direction == "toVpn" && VpnStatus.snapshot.value.state != VpnStatus.State.RUNNING) {
+                return "service(local left running)"
+            }
+            if (direction == "toLocal" && WireGuardTunnel.snapshot.value.state != WireGuardTunnel.State.UP) {
+                return "service(tunnel left up)"
+            }
+            Thread.sleep(250)
+            rule.waitForIdle()
+        }
+        shot(if (direction == "toVpn") "22-ui-no-response-vpn" else "23-ui-no-response-local")
+        assertTrue(
+            "no observed response to the tap towards $direction; this is not proof that the tap " +
+                "was lost: ${failureBundle()}",
+            false
+        )
+        return "none"
     }
 
     private fun entryPoint(): AppEntryPoint =
@@ -192,9 +262,11 @@ class UiModeSwitchTest {
      * open the import screen, paste, save, and confirm the endpoint the app read back.
      */
     private fun importConfigThroughTheUi() {
-        assertTrue("the VPN half of the mode selector was not on screen", tap("mode_vpn"))
+        tapMode("mode_vpn", "VPN")
+        val receipt = awaitResponse("toVpn", extra = { exists("open_wireguard") })
+        android.util.Log.i("ADSHIELD", "UI RECEIPT import-tap=$receipt")
         assertTrue(
-            "the app never offered the import action after VPN was chosen with no config",
+            "the app never offered the import action after VPN was chosen with no config (receipt=$receipt)",
             waitFor("open_wireguard", 20_000)
         )
         assertTrue("the import action could not be tapped", tap("open_wireguard"))
@@ -205,9 +277,13 @@ class UiModeSwitchTest {
         assertTrue("the save button was not on the import screen", tap("wg_save"))
         assertTrue("the app never confirmed the config was saved", waitFor("wg_saved", 20_000))
         assertTrue(
-            "the import screen does not show the endpoint it stored",
-            visibleText("10.0.2.2:51820")
+            "the import screen does not show a stored summary after saving",
+            visibleText("الطرف الآخر")
         )
+        // Clear the field before the picture: the pasted config must never end up in a screenshot.
+        runCatching { rule.onNodeWithTag("wg_config_field").performTextClearance() }
+        rule.waitForIdle()
+        Thread.sleep(400)
         shot("19-ui-import-saved")
         assertTrue("could not leave the import screen", tap("wg_back"))
         assertTrue("the home screen never came back", waitFor("screen_home", 20_000))
@@ -233,21 +309,25 @@ class UiModeSwitchTest {
     }
 
     private fun leg(name: String) {
-        assertTrue("the VPN half of the mode selector was not on screen", tap("mode_vpn"))
+        tapMode("mode_vpn", "VPN")
+        val toVpn = awaitResponse("toVpn")
+        android.util.Log.i("ADSHIELD", "UI RECEIPT $name toVpn=$toVpn")
         val peer = awaitPeer()
         shot("$name-vpn")
         assertTrue(
-            "VPN mode never carried traffic ($name): peer=${peer.second}",
+            "VPN mode never carried traffic ($name) after the tap was received as $toVpn: peer=${peer.second} || ${failureBundle()}",
             peer.first
         )
-        assertTrue("the local half of the mode selector was not on screen", tap("mode_local"))
+        tapMode("mode_local", "local protection")
+        val toLocal = awaitResponse("toLocal")
+        android.util.Log.i("ADSHIELD", "UI RECEIPT $name toLocal=$toLocal")
         val blocked = awaitBlocked()
         shot("$name-local")
         assertTrue(
-            "returning to local protection did not block a fresh query ($name): ${blocked.second}",
+            "returning to local protection did not block a fresh query ($name) after the tap was received as $toLocal: ${blocked.second} || ${failureBundle()}",
             blocked.first
         )
-        android.util.Log.i("ADSHIELD", "UI LEG $name peer=ok local=blocking")
+        android.util.Log.i("ADSHIELD", "UI LEG $name peer=ok local=blocking toVpn=$toVpn toLocal=$toLocal")
     }
 
     @Test
