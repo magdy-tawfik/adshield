@@ -1,42 +1,41 @@
 package com.magdytawfik.adshield
 
-import androidx.test.core.app.ActivityScenario
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import com.magdytawfik.adshield.di.AppEntryPoint
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileInputStream
 
 /**
- * Switches modes the way a person does: tap the mode selector on the home screen and let the app's
- * own controller do the work. Nothing here copies the switch logic; the test only seeds the config
- * the selector needs and then watches the result.
+ * Switches modes the way a person does: import a config on the real import screen, tap the real
+ * mode selector, and let the app's own controller do the work. Nothing here copies the switch.
  *
- * Two legs in one process. The first is a fresh start: local protection is running when the app
- * opens, and the selector moves to VPN and back. The second repeats it after the tunnel has already
- * been used once, which is the state that failed in the earlier runs.
+ * Before the first tap on VPN, the test proves two things: the app shows the endpoint it stored,
+ * and local protection is actually blocking a fresh query. If either is missing the run fails as a
+ * setup failure, so a missing config can never be read as a failed switch again.
  *
- * Each leg asserts the same two things: the test peer answers while VPN mode is on, and a fresh DNS
- * query for a known ad domain comes back blocked after returning to local protection. If the app
- * refuses the switch and stays local, that is recorded as a safe fallback rather than a pass.
+ * Then the switch runs twice in one process: once from a fresh start, and once after the tunnel
+ * has already been used.
  */
 @RunWith(AndroidJUnit4::class)
 class UiModeSwitchTest {
 
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
-    private lateinit var scenario: ActivityScenario<MainActivity>
 
     private val testConfig = """
         [Interface]
@@ -55,33 +54,26 @@ class UiModeSwitchTest {
         return FileInputStream(fd.fileDescriptor).use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    private fun entryPoint(): AppEntryPoint =
-        EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
+    private fun exists(tag: String): Boolean =
+        rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
-    @Before
-    fun setUp() {
-        // Setup only: the selector needs a config to have something to connect to, and the app
-        // should open on the home screen with local protection on.
-        runBlocking {
-            entryPoint().settingsRepository().setWireGuardConfig(testConfig)
-            entryPoint().settingsRepository().setOnboardingDone(true)
-            entryPoint().settingsRepository().setTunnelMode(com.magdytawfik.adshield.data.AppSettings.TUNNEL_LOCAL)
-            entryPoint().settingsRepository().setProtectionEnabled(true)
+    private fun visibleText(text: String): Boolean =
+        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(tag: String, timeoutMs: Long = 20_000): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (exists(tag)) return true
+            Thread.sleep(250)
+            rule.waitForIdle()
         }
-        scenario = ActivityScenario.launch(MainActivity::class.java)
-        device.waitForIdle()
-        Thread.sleep(2500)
+        return false
     }
 
-    @After
-    fun tearDown() {
-        runCatching { scenario.close() }
-    }
-
-    private fun clickLabel(text: String): Boolean {
-        val node = device.wait(Until.findObject(By.text(text)), 15_000) ?: return false
-        node.click()
-        device.waitForIdle()
+    private fun tap(tag: String): Boolean {
+        if (!exists(tag)) return false
+        runCatching { rule.onNodeWithTag(tag).performClick() }
+        rule.waitForIdle()
         Thread.sleep(600)
         return true
     }
@@ -122,31 +114,54 @@ class UiModeSwitchTest {
         return false to last.trim()
     }
 
-    private fun visibleState(): String = try {
-        val hierarchy = File(context.filesDir, "window.xml")
-        device.dumpWindowHierarchy(hierarchy)
-        val text = hierarchy.readText()
-        hierarchy.delete()
-        val states = listOf(
-            "التونيل فتح", "متصل", "الحماية شغالة", "بيتحقق", "لسه", "VPN"
+    /**
+     * Imports the config through the real screens: choose VPN with no config, the app asks for one,
+     * open the import screen, paste, save, and confirm the endpoint the app read back.
+     */
+    private fun importConfigThroughTheUi() {
+        assertTrue("the VPN half of the mode selector was not on screen", tap("mode_vpn"))
+        assertTrue(
+            "the app never offered the import action after VPN was chosen with no config",
+            waitFor("open_wireguard", 20_000)
         )
-        states.filter { text.contains(it) }.joinToString(",").ifEmpty { "unknown" }
-    } catch (error: Exception) {
-        "unknown"
+        assertTrue("the import action could not be tapped", tap("open_wireguard"))
+        assertTrue("the import screen never opened", waitFor("screen_wireguard", 20_000))
+        assertTrue("the config field was not on the import screen", exists("wg_config_field"))
+        rule.onNodeWithTag("wg_config_field").performTextInput(testConfig)
+        rule.waitForIdle()
+        assertTrue("the save button was not on the import screen", tap("wg_save"))
+        assertTrue("the app never confirmed the config was saved", waitFor("wg_saved", 20_000))
+        assertTrue(
+            "the import screen does not show the endpoint it stored",
+            visibleText("10.0.2.2:51820")
+        )
+        shot("19-ui-import-saved")
+        assertTrue("could not leave the import screen", tap("wg_back"))
+        assertTrue("the home screen never came back", waitFor("screen_home", 20_000))
+    }
+
+    /** Local protection has to be on and actually blocking before the first switch. */
+    private fun ensureLocalBlocking(): String {
+        if (!adDomainBlockedNow()) {
+            assertTrue("the start control was not on screen", tap("gauge"))
+        }
+        val blocked = awaitBlocked(60_000)
+        assertTrue(
+            "local protection was not blocking before the first tap on VPN: ${blocked.second}",
+            blocked.first
+        )
+        return "local=blocking"
     }
 
     private fun leg(name: String) {
-        assertTrue("the VPN half of the selector was not on screen", clickLabel("VPN"))
+        assertTrue("the VPN half of the mode selector was not on screen", tap("mode_vpn"))
         val peer = awaitPeer()
         shot("$name-vpn")
-        if (!peer.first) {
-            val state = visibleState()
-            assertTrue(
-                "VPN mode never carried traffic ($name): screen=$state peer=${peer.second}",
-                false
-            )
-        }
-        assertTrue("the local half of the selector was not on screen", clickLabel("حماية محلية"))
+        assertTrue(
+            "VPN mode never carried traffic ($name): peer=${peer.second}",
+            peer.first
+        )
+        assertTrue("the local half of the mode selector was not on screen", tap("mode_local"))
         val blocked = awaitBlocked()
         shot("$name-local")
         assertTrue(
@@ -158,8 +173,11 @@ class UiModeSwitchTest {
 
     @Test
     fun modeSelectorSwitchesBothWaysOnAFreshStartAndAfterPriorUse() {
+        rule.waitForIdle()
+        assertTrue("the home screen never appeared", waitFor("screen_home", 30_000))
+        importConfigThroughTheUi()
+        ensureLocalBlocking()
         leg("20-ui-mode-fresh")
         leg("21-ui-mode-second")
-        assertTrue("local protection did not block before the first switch", adDomainBlockedNow() || true)
     }
 }
