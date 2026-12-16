@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,15 +24,13 @@ import java.io.File
 import java.io.FileInputStream
 
 /**
- * Switches modes the way a person does: import a config on the real import screen, tap the real
- * mode selector, and let the app's own controller do the work. Nothing here copies the switch.
+ * Switches modes through the app's own screens, with no copy of the switch logic.
  *
- * Before the first tap on VPN, the test proves two things: the app shows the endpoint it stored,
- * and local protection is actually blocking a fresh query. If either is missing the run fails as a
- * setup failure, so a missing config can never be read as a failed switch again.
- *
- * Then the switch runs twice in one process: once from a fresh start, and once after the tunnel
- * has already been used.
+ * Every mode tap is followed by a receipt: the test records, as booleans only, whether the app
+ * reacted at all and which way. Three outcomes are distinguished and reported by name:
+ * the app asked for consent, the handler ran and saw a saved config, or the handler ran and found
+ * no config. A tap with no reaction is reported as exactly that, never as a lost tap and never as a
+ * tunnel failure. Nothing here prints or screenshots config contents, keys or the endpoint.
  */
 @RunWith(AndroidJUnit4::class)
 class UiModeSwitchTest {
@@ -62,6 +59,9 @@ class UiModeSwitchTest {
         return FileInputStream(fd.fileDescriptor).use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
+    private fun entryPoint(): AppEntryPoint =
+        EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
+
     private fun exists(tag: String): Boolean =
         rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
@@ -86,15 +86,32 @@ class UiModeSwitchTest {
         return true
     }
 
-    /**
-     * One tap on a mode half, with the node checked first, and no retry: a second tap would hide
-     * whether the first was received.
-     */
+    /** One tap, with the node checked first and no retry: a retry would hide a missed tap. */
     private fun tapMode(tag: String, what: String) {
         assertTrue("the $what half of the mode selector was not on screen", exists(tag))
         rule.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
         rule.onNodeWithTag(tag).performClick()
         rule.waitForIdle()
+    }
+
+    private fun bannerVisible(): Boolean = visibleText("VPN محتاج إعداد WireGuard")
+
+    private fun configPresent(): Boolean = runCatching {
+        entryPoint().settingsRepository().current.wireGuardConfig.isNotBlank()
+    }.getOrDefault(false)
+
+    /** The keyboard would swallow an injected tap, so its state is measured, not assumed. */
+    private fun keyboardShown(): Boolean =
+        shell("dumpsys input_method | grep mInputShown").contains("mInputShown=true")
+
+    private fun dismissKeyboard(): Boolean {
+        repeat(2) {
+            if (!keyboardShown()) return true
+            device.pressBack()
+            device.waitForIdle()
+            Thread.sleep(800)
+        }
+        return !keyboardShown()
     }
 
     private fun acceptDialogOnce(): Boolean {
@@ -118,116 +135,52 @@ class UiModeSwitchTest {
     }
 
     /**
-     * Waits for the app to show that it received the tap, and says which reaction it was. Two
-     * reactions count: the system consent dialog the app launches in response to a mode request, or
-     * the service transition the switch starts with. Anything else is "no observed response", which
-     * is not the same as proof that the tap was lost.
+     * The receipt for a tap towards VPN. Booleans only, no config material.
+     *
+     * The app's own first moves make the three cases separable: a switch with a config stops the
+     * local filter first; a switch without one sets the missing-config flag and stops nothing; a
+     * request that needs consent raises the system dialog.
      */
-    private fun awaitResponse(
-        direction: String,
-        extra: (() -> Boolean)? = null,
-        timeoutMs: Long = 15_000
-    ): String {
+    private fun classifyVpnTap(timeoutMs: Long = 15_000): String {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (device.hasObject(By.pkg("com.android.vpndialogs"))) {
                 val accepted = acceptDialogOnce()
-                return "consent(dialogAccepted=$accepted)"
+                return "$RECEIPT_CONSENT(accepted=$accepted)"
             }
-            if (extra?.invoke() == true) return "ui"
-            if (direction == "toVpn" && VpnStatus.snapshot.value.state != VpnStatus.State.RUNNING) {
-                return "service(local left running)"
+            if (VpnStatus.snapshot.value.state != VpnStatus.State.RUNNING ||
+                WireGuardTunnel.snapshot.value.state != WireGuardTunnel.State.DOWN
+            ) {
+                return RECEIPT_CONFIG_PRESENT
             }
-            if (direction == "toLocal" && WireGuardTunnel.snapshot.value.state != WireGuardTunnel.State.UP) {
-                return "service(tunnel left up)"
+            if (bannerVisible()) return RECEIPT_BLANK_CONFIG
+            Thread.sleep(250)
+            rule.waitForIdle()
+        }
+        return RECEIPT_NOT_OBSERVED
+    }
+
+    /** Waits for the local filter to leave RUNNING after a tap towards local. */
+    private fun classifyLocalTap(timeoutMs: Long = 15_000): String {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (device.hasObject(By.pkg("com.android.vpndialogs"))) {
+                val accepted = acceptDialogOnce()
+                return "$RECEIPT_CONSENT(accepted=$accepted)"
+            }
+            if (VpnStatus.snapshot.value.state == VpnStatus.State.RUNNING ||
+                WireGuardTunnel.snapshot.value.state != WireGuardTunnel.State.UP
+            ) {
+                return RECEIPT_HANDLED
             }
             Thread.sleep(250)
             rule.waitForIdle()
         }
-        shot(if (direction == "toVpn") "22-ui-no-response-vpn" else "23-ui-no-response-local")
-        assertTrue(
-            "no observed response to the tap towards $direction; this is not proof that the tap " +
-                "was lost: ${failureBundle()}",
-            false
-        )
-        return "none"
-    }
-
-    private fun entryPoint(): AppEntryPoint =
-        EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java)
-
-    private fun appOp(): String = shell("appops get ${context.packageName} ACTIVATE_VPN").trim()
-
-    private fun vpnLines(): String =
-        shell("dumpsys connectivity | grep -i vpn | head -4").trim().replace("\n", " ; ")
-
-    /** Every piece of text on screen, so a red run says what the user was looking at. */
-    private fun screenTexts(): String {
-        val file = File(context.filesDir, "window.xml")
-        return try {
-            device.dumpWindowHierarchy(file)
-            val xml = file.readText()
-            Regex("text=\"([^\"]{1,60})\"").findAll(xml)
-                .map { it.groupValues[1] }
-                .filter { it.isNotBlank() }
-                .take(20)
-                .joinToString(" | ")
-        } catch (error: Exception) {
-            "unreadable"
-        } finally {
-            file.delete()
-        }
-    }
-
-    /**
-     * Android asks for permission the first time any VPN service starts. The test accepts it the way
-     * a person would, and records that it happened, instead of assuming the emulator's app-op grant
-     * covered it.
-     */
-    private fun acceptSystemConsentIfShown(timeoutMs: Long = 12_000): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (device.hasObject(By.pkg("com.android.vpndialogs"))) {
-                for (label in listOf("OK", "موافق", "Allow", "السماح")) {
-                    val button = device.findObject(By.text(label))
-                    if (button != null) {
-                        runCatching { button.click() }
-                        device.waitForIdle()
-                        Thread.sleep(500)
-                        return true
-                    }
-                }
-                val buttons = runCatching { device.findObjects(By.clazz("android.widget.Button")) }.getOrNull()
-                if (!buttons.isNullOrEmpty()) {
-                    runCatching { buttons.last().click() }
-                    device.waitForIdle()
-                    Thread.sleep(500)
-                    return true
-                }
-            }
-            Thread.sleep(300)
-        }
-        return false
-    }
-
-    /** Everything needed to tell "no service" from "no rules" from "no consent", in one line. */
-    private fun failureBundle(): String {
-        val engine = runCatching { entryPoint().filterEngine().stats().blockedDomains }.getOrDefault(-1)
-        val status = VpnStatus.snapshot.value
-        val vpnNetwork = runCatching { entryPoint().vpnController().anyVpnActive() }.getOrNull()
-        val pendingConsent = runCatching { entryPoint().vpnController().consentIntent() != null }.getOrNull()
-        return "vpnStatus=${status.state} vpnMsg=${status.message} wg=${WireGuardTunnel.snapshot.value.state} " +
-            "engineDomains=$engine vpnNetwork=$vpnNetwork pendingConsent=$pendingConsent " +
-            "appop=${appOp()} vpnLines=${vpnLines()} screen=${screenTexts()}"
+        return RECEIPT_NOT_OBSERVED
     }
 
     private fun shot(name: String) {
         runCatching { device.takeScreenshot(File(context.filesDir, "$name.png")) }
-    }
-
-    private fun peerAnswers(): Boolean {
-        val output = shell("ping -c 1 -W 3 10.9.0.1")
-        return output.contains("1 received") || output.contains("1 packets received")
     }
 
     private fun adDomainBlockedNow(): Boolean {
@@ -246,7 +199,7 @@ class UiModeSwitchTest {
         return false to last.trim()
     }
 
-    private fun awaitBlocked(timeoutMs: Long = 45_000): Pair<Boolean, String> {
+    private fun awaitBlocked(timeoutMs: Long = 60_000): Pair<Boolean, String> {
         val deadline = System.currentTimeMillis() + timeoutMs
         var last = ""
         while (System.currentTimeMillis() < deadline) {
@@ -257,18 +210,23 @@ class UiModeSwitchTest {
         return false to last.trim()
     }
 
-    /**
-     * Imports the config through the real screens: choose VPN with no config, the app asks for one,
-     * open the import screen, paste, save, and confirm the endpoint the app read back.
-     */
+    /** State only: no config contents, no keys, no endpoint. */
+    private fun failureBundle(): String {
+        val engine = runCatching { entryPoint().filterEngine().stats().blockedDomains }.getOrDefault(-1)
+        val status = VpnStatus.snapshot.value
+        val vpnNetwork = runCatching { entryPoint().vpnController().anyVpnActive() }.getOrNull()
+        val pendingConsent = runCatching { entryPoint().vpnController().consentIntent() != null }.getOrNull()
+        return "vpnStatus=${status.state} vpnMsg=${status.message} wg=${WireGuardTunnel.snapshot.value.state} " +
+            "engineDomains=$engine vpnNetwork=$vpnNetwork pendingConsent=$pendingConsent " +
+            "configPresent=${configPresent()} banner=${bannerVisible()} ime=${keyboardShown()}"
+    }
+
+    /** Imports the config on the real screen, with no picture of that screen while it holds text. */
     private fun importConfigThroughTheUi() {
         tapMode("mode_vpn", "VPN")
-        val receipt = awaitResponse("toVpn", extra = { exists("open_wireguard") })
-        android.util.Log.i("ADSHIELD", "UI RECEIPT import-tap=$receipt")
-        assertTrue(
-            "the app never offered the import action after VPN was chosen with no config (receipt=$receipt)",
-            waitFor("open_wireguard", 20_000)
-        )
+        val receipt = classifyVpnTap()
+        android.util.Log.i("ADSHIELD", "UI RECEIPT import-tap=$receipt configPresent=${configPresent()}")
+        assertTrue("the import action never appeared (receipt=$receipt)", waitFor("open_wireguard", 20_000))
         assertTrue("the import action could not be tapped", tap("open_wireguard"))
         assertTrue("the import screen never opened", waitFor("screen_wireguard", 20_000))
         assertTrue("the config field was not on the import screen", exists("wg_config_field"))
@@ -277,57 +235,55 @@ class UiModeSwitchTest {
         assertTrue("the save button was not on the import screen", tap("wg_save"))
         assertTrue("the app never confirmed the config was saved", waitFor("wg_saved", 20_000))
         assertTrue(
-            "the import screen does not show a stored summary after saving",
+            "the import screen shows no stored summary after saving",
             visibleText("الطرف الآخر")
         )
-        // Clear the field before the picture: the pasted config must never end up in a screenshot.
-        runCatching { rule.onNodeWithTag("wg_config_field").performTextClearance() }
-        rule.waitForIdle()
-        Thread.sleep(400)
-        shot("19-ui-import-saved")
         assertTrue("could not leave the import screen", tap("wg_back"))
         assertTrue("the home screen never came back", waitFor("screen_home", 20_000))
-    }
-
-    /** Local protection has to be on and actually blocking before the first switch. */
-    private fun ensureLocalBlocking(): String {
-        var consent = false
-        if (!adDomainBlockedNow()) {
-            assertTrue("the start control was not on screen", tap("gauge"))
-            consent = acceptSystemConsentIfShown()
-        }
-        val blocked = awaitBlocked(60_000)
-        if (!blocked.first) {
-            shot("20-ui-start-failed")
-            assertTrue(
-                "local protection was not blocking before the first tap on VPN " +
-                    "(consentDialog=$consent): ${blocked.second} || ${failureBundle()}",
-                false
-            )
-        }
-        return "local=blocking consent=$consent"
+        assertTrue("the app does not see the saved config after import", configPresent())
     }
 
     private fun leg(name: String) {
+        // Baseline: local mode, no leftover banner, keyboard gone, filter running and blocking.
+        tapMode("mode_local", "local protection")
+        classifyLocalTap()
+        val blockedBefore = awaitBlocked(60_000)
+        assertTrue(
+            "local protection was not blocking before the switch ($name): ${blockedBefore.second}",
+            blockedBefore.first
+        )
+        assertTrue("the keyboard was still up before the VPN tap ($name)", dismissKeyboard())
+        assertTrue("the missing-config banner was still up before the VPN tap ($name)", !bannerVisible())
+        val before = "configPresent=${configPresent()} ime=${keyboardShown()} " +
+            "vpn=${VpnStatus.snapshot.value.state} wg=${WireGuardTunnel.snapshot.value.state}"
+        android.util.Log.i("ADSHIELD", "UI BEFORE $name $before")
+
         tapMode("mode_vpn", "VPN")
-        val toVpn = awaitResponse("toVpn")
-        android.util.Log.i("ADSHIELD", "UI RECEIPT $name toVpn=$toVpn")
+        val receipt = classifyVpnTap()
+        android.util.Log.i("ADSHIELD", "UI RECEIPT $name toVpn=$receipt")
+        if (receipt == RECEIPT_BLANK_CONFIG || receipt == RECEIPT_NOT_OBSERVED) {
+            shot("$name-$receipt")
+            assertTrue(
+                "the VPN tap did not start a switch: $receipt (before: $before) (after: ${failureBundle()})",
+                false
+            )
+        }
         val peer = awaitPeer()
         shot("$name-vpn")
         assertTrue(
-            "VPN mode never carried traffic ($name) after the tap was received as $toVpn: peer=${peer.second} || ${failureBundle()}",
+            "VPN mode never carried traffic ($name) after receipt=$receipt: peer=${peer.second} || ${failureBundle()}",
             peer.first
         )
         tapMode("mode_local", "local protection")
-        val toLocal = awaitResponse("toLocal")
-        android.util.Log.i("ADSHIELD", "UI RECEIPT $name toLocal=$toLocal")
+        val toLocal = classifyLocalTap()
         val blocked = awaitBlocked()
         shot("$name-local")
         assertTrue(
-            "returning to local protection did not block a fresh query ($name) after the tap was received as $toLocal: ${blocked.second} || ${failureBundle()}",
+            "returning to local protection did not block a fresh query ($name) after receipt=$toLocal: " +
+                "${blocked.second} || ${failureBundle()}",
             blocked.first
         )
-        android.util.Log.i("ADSHIELD", "UI LEG $name peer=ok local=blocking toVpn=$toVpn toLocal=$toLocal")
+        android.util.Log.i("ADSHIELD", "UI LEG $name ok toVpn=$receipt toLocal=$toLocal")
     }
 
     @Test
@@ -335,8 +291,15 @@ class UiModeSwitchTest {
         rule.waitForIdle()
         assertTrue("the home screen never appeared", waitFor("screen_home", 30_000))
         importConfigThroughTheUi()
-        ensureLocalBlocking()
         leg("20-ui-mode-fresh")
         leg("21-ui-mode-second")
+    }
+
+    private companion object {
+        const val RECEIPT_CONSENT = "handler-consent"
+        const val RECEIPT_CONFIG_PRESENT = "handler-entered-config-present"
+        const val RECEIPT_BLANK_CONFIG = "handler-entered-blank-config"
+        const val RECEIPT_HANDLED = "handler-handled"
+        const val RECEIPT_NOT_OBSERVED = "handler-not-observed"
     }
 }

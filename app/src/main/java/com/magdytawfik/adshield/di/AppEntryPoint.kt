@@ -22,4 +22,7 @@ interface AppEntryPoint {
     fun listRepository(): ListRepository
     fun filterEngine(): FilterEngine
     fun vpnController(): VpnController
+
+    /** Read-only access for tests that need a boolean about saved settings. */
+    fun settingsRepository(): com.magdytawfik.adshield.data.SettingsRepository
 }
