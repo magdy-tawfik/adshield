@@ -71,3 +71,47 @@ Once the UI path passes, run the same UI test twice in one session: once first, 
 whether the failure follows position in the session through the production selector, instead of
 through a copied flow. Keep this as its own run so a session-order failure cannot be confused with a
 UI failure.
+
+## Run log (newest first)
+
+Every run below is on branch `feature/vpn-tool`. None of them was merged or released; v1.5.0 remains
+the published release throughout. Evidence for the last two runs is copied under
+`/downloads/adshield-v160/evidence-<run id>/` so it outlasts the temporary artifact downloads.
+
+| Run | Commit | Result | What it settled |
+| --- | --- | --- | --- |
+| 49759857636 | 7c675e4 | red at the baseline | Stopped before any VPN tap: the local-protection precondition failed, so neither the click nor config presence was measured for the switch. |
+| 49506325242 | d97458f | red, receipt `handler-not-observed` | No reaction at all to the VPN tap: `pendingConsent=false`, app-op allow, filter still RUNNING with 1,572,087 rules, tunnel DOWN, no error text. Rules out consent deferral, a permission refusal and any tunnel fault. |
+| 49503159718 | d0353c8 | red | Consent handling worked and the precondition passed; import persisted (stored summary shown); the VPN tap produced no switch and no handshake. |
+| 49500431229 | 8c87d69 | red | Import through the real screens worked; the precondition failed (no blocking after tapping start). |
+| 49497844763 | 103fea2 | red | First UI attempt: config seeded through the repository never reached the app, so the app took its missing-config branch. Also refuted the "VPN network present at connect" correlation (`vpnNetworkAtConnect=false`). |
+| 49495687451 | f97ea90 | red | The same direct-start test passes when it runs first in a session and fails later in the same session (`tx=888 rx=0`, no handshake at the peer). |
+| 49493704155 | 5c37c70 | red | Peer-side verbose log: clean start and the after-local-filter transition both reach a handshake; the failing test reaches none. Client counts `tx=740 rx=0`. |
+| 49382846491 | c5f03d4 | red | Honest tunnel wording and the received-bytes assertion compiled and shipped to the branch; same phase-2 failure. |
+
+### Two open hypotheses (not decided)
+
+1. The click never reaches the selector handler.
+2. The click reaches it and `applyMode` returns on its blank-config branch, which stops nothing,
+   requests nothing and sets no error.
+
+`SettingsRepository.current` is a single `@Volatile` snapshot on the singleton repository fed by a
+collector, so a per-screen stale copy is not the mechanism for 2. That makes 1 more likely; it is
+not proven.
+
+### Two test defects found and still to fix
+
+1. Ordering: the import step leaves the soft keyboard up, and the leg's first tap (the local half of
+   the selector, in the lower half of the screen) was therefore swallowed. The keyboard dismissal
+   currently runs after the blocking check. It must run immediately after leaving the import screen
+   and before any mode tap, with `dumpsys input_method | grep mInputShown` as the measurement.
+2. `classifyLocalTap` is unsound at the baseline: it treats "tunnel is not up" as the reaction, and
+   the tunnel is already down there, so it always reports `handled`. It must observe protection
+   actually reaching RUNNING, or leaving RUNNING when a tunnel is up.
+
+### Next steps when resumed
+
+1. Prove the harness can hide the keyboard and observe a real local start, before spending another
+   full emulator run. A short instrumentation pass that only does that is enough.
+2. Then the single-tap receipt test as written, unchanged for the VPN tap.
+3. Only after both legs pass: the separate session-position run (same UI test first and last).
