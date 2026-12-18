@@ -80,6 +80,8 @@ the published release throughout. Evidence for the last two runs is copied under
 
 | Run | Commit | Result | What it settled |
 | --- | --- | --- | --- |
+| 50267072121 | d5c8a70 | red | Focused setup check, UiAutomator version: "the home screen never appeared" after 54.8 s. Isolated cold launch never reached Home, so neither precondition was measured. Job status now reflects the test. |
+| 50264874298 | 0be0e84 | red | Focused setup check, Compose-rule version: "No compose hierarchies found in the app". Same isolated launch problem; the job wrongly reported success because the focused script exited 0. |
 | 49759857636 | 7c675e4 | red at the baseline | Stopped before any VPN tap: the local-protection precondition failed, so neither the click nor config presence was measured for the switch. |
 | 49506325242 | d97458f | red, receipt `handler-not-observed` | No reaction at all to the VPN tap: `pendingConsent=false`, app-op allow, filter still RUNNING with 1,572,087 rules, tunnel DOWN, no error text. Rules out consent deferral, a permission refusal and any tunnel fault. |
 | 49503159718 | d0353c8 | red | Consent handling worked and the precondition passed; import persisted (stored summary shown); the VPN tap produced no switch and no handshake. |
@@ -108,6 +110,18 @@ not proven.
 2. `classifyLocalTap` is unsound at the baseline: it treats "tunnel is not up" as the reaction, and
    the tunnel is already down there, so it always reports `handled`. It must observe protection
    actually reaching RUNNING, or leaving RUNNING when a tunnel is up.
+
+### Focused setup path: measured blocker
+
+Two dispatch-only runs of `SetupPreconditionsTest` (the `only` input on the emulator workflow) show
+that a cold first launch in that isolated path never reaches the Home screen, while every full-suite
+run does. Not proven why; the candidates are an onboarding handling gap in the test and something in
+first-launch initialisation. The focused path's `appops get ACTIVATE_VPN` also reads
+"No operations. Default mode: ignore", so that grant does not appear to stick there.
+
+The next attempt should measure the launch instead of assuming it: `am start -W` the activity, take a
+screencap and `dumpsys activity` at that moment, and log which screen is up. That answers "onboarding
+or failed start" in one run before any precondition work.
 
 ### Next steps when resumed
 
