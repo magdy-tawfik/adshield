@@ -32,6 +32,10 @@ if [ -n "${ONLY_TEST:-}" ]; then
   adb shell dumpsys input_method | grep mInputShown > evidence/ime.txt 2>&1 || true
   adb shell appops get "$PKG" ACTIVATE_VPN > evidence/appop.txt 2>&1 || true
   adb exec-out run-as "$PKG" cat files/30-setup-home.png > evidence/30-setup-home.png 2>/dev/null || true
+  if grep -q "FAILURES!!!" evidence/only-test.txt; then
+    echo "focused run failed"
+    exit 1
+  fi
   exit 0
 fi
 
