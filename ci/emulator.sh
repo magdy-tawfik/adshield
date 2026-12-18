@@ -22,6 +22,19 @@ sleep 2
 adb shell "setprop persist.sys.locale ar-EG; setprop ctl.restart zygote" >/dev/null 2>&1 || true
 sleep 20
 
+# A focused run: one instrumentation class, then stop. Used by the setup-only check so a
+# precondition can be proven without the whole suite.
+if [ -n "${ONLY_TEST:-}" ]; then
+  echo "== focused run: $ONLY_TEST =="
+  adb shell am instrument -w -e class "$ONLY_TEST" \
+    "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > evidence/only-test.txt 2>&1 || true
+  tail -30 evidence/only-test.txt
+  adb shell dumpsys input_method | grep mInputShown > evidence/ime.txt 2>&1 || true
+  adb shell appops get "$PKG" ACTIVATE_VPN > evidence/appop.txt 2>&1 || true
+  adb exec-out run-as "$PKG" cat files/30-setup-home.png > evidence/30-setup-home.png 2>/dev/null || true
+  exit 0
+fi
+
 echo "== runtime DNS blocking check =="
 adb shell appops set "$PKG" ACTIVATE_VPN allow || true
 adb shell am instrument -w -e class com.magdytawfik.adshield.VpnRuntimeTest \

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Run only this instrumentation class (empty runs the whole suite)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -61,6 +66,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run emulator, verify blocking, capture screenshots
+        env:
+          ONLY_TEST: ${{ inputs.only }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
